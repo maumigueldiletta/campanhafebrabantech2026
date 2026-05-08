@@ -1,9 +1,26 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, ListChecks, Calendar, BarChart3, Activity, ChevronRight, Zap, Star, Kanban } from "lucide-react";
+import { LayoutDashboard, ListChecks, Calendar, BarChart3, Activity, ChevronRight, Zap, Star, Kanban, Users, Bell, Presentation } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { trpc } from "@/lib/trpc";
+import { useMemo } from "react";
 
 const LOGO_COREFLOW = "/manus-storage/logo-coreflow_4426de0a.png";
 const LOGO_LIA = "/manus-storage/logo-lia_70a603fc.png";
+
+// Helper: parse "DD Mmm" date strings into a comparable Date
+function parseDateStr(dateStr: string): Date | null {
+  if (!dateStr) return null;
+  const months: Record<string, number> = {
+    Jan: 0, Fev: 1, Mar: 2, Abr: 3, Mai: 4, Jun: 5,
+    Jul: 6, Ago: 7, Set: 8, Out: 9, Nov: 10, Dez: 11,
+  };
+  const parts = dateStr.trim().split(" ");
+  if (parts.length < 2) return null;
+  const day = parseInt(parts[0], 10);
+  const month = months[parts[1]];
+  if (isNaN(day) || month === undefined) return null;
+  return new Date(2026, month, day);
+}
 
 interface NavItem {
   href: string;
@@ -11,16 +28,19 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
   description: string;
   highlight?: boolean;
+  badgeKey?: string;
 }
 
 const navItems: NavItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, description: "Visão geral" },
-  { href: "/acoes", label: "Ações", icon: ListChecks, description: "Gestão de tarefas" },
+  { href: "/acoes", label: "Ações", icon: ListChecks, description: "Gestão de tarefas", badgeKey: "urgentActions" },
   { href: "/calendario", label: "Calendário", icon: Calendar, description: "Timeline visual" },
   { href: "/analytics", label: "Analytics", icon: BarChart3, description: "Métricas" },
   { href: "/atividade", label: "Atividade", icon: Activity, description: "Histórico" },
   { href: "/kanban", label: "Kanban", icon: Kanban, description: "Quadro visual" },
+  { href: "/leads", label: "Pipeline de Leads", icon: Users, description: "CRM da feira" },
   { href: "/febrabantech", label: "FebrabanTech 2026", icon: Star, description: "Feira", highlight: true },
+  { href: "/apresentacao", label: "Modo Apresentação", icon: Presentation, description: "Slideshow fullscreen" },
 ];
 
 interface AppLayoutProps {
@@ -31,6 +51,19 @@ interface AppLayoutProps {
 
 export default function AppLayout({ children, title, subtitle }: AppLayoutProps) {
   const [location] = useLocation();
+  const { data: actions = [] } = trpc.actions.list.useQuery();
+
+  // Calculate urgent actions (due within 7 days and not done/cancelled)
+  const urgentCount = useMemo(() => {
+    const today = new Date();
+    const in7Days = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+    return actions.filter(a => {
+      if (a.status === "done" || a.status === "cancelled") return false;
+      const date = parseDateStr(a.endDate ?? a.startDate);
+      if (!date) return false;
+      return date >= today && date <= in7Days;
+    }).length;
+  }, [actions]);
 
   return (
     <div className="min-h-screen flex bg-background relative">
@@ -83,12 +116,45 @@ export default function AppLayout({ children, title, subtitle }: AppLayoutProps)
           </div>
         </div>
 
+        {/* Urgent Alert Banner */}
+        {urgentCount > 0 && (
+          <div className="px-4 py-3" style={{ borderBottom: "1px solid oklch(0.17 0.010 255)" }}>
+            <Link href="/acoes">
+              <div
+                className="rounded-xl px-3 py-2.5 flex items-center gap-2.5 cursor-pointer"
+                style={{
+                  background: "oklch(0.55 0.19 25 / 0.10)",
+                  border: "1px solid oklch(0.55 0.19 25 / 0.30)",
+                  animation: "pulse-border 2s ease-in-out infinite",
+                }}
+              >
+                <Bell className="h-3.5 w-3.5 flex-shrink-0" style={{ color: "oklch(0.65 0.18 25)" }} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold" style={{ color: "oklch(0.65 0.18 25)" }}>
+                    {urgentCount} ação{urgentCount > 1 ? "ões" : ""} urgente{urgentCount > 1 ? "s" : ""}
+                  </p>
+                  <p className="text-xs" style={{ color: "oklch(0.45 0.008 255)" }}>
+                    Vence em ≤7 dias
+                  </p>
+                </div>
+                <div
+                  className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold"
+                  style={{ background: "oklch(0.55 0.19 25)", color: "white" }}
+                >
+                  {urgentCount}
+                </div>
+              </div>
+            </Link>
+          </div>
+        )}
+
         {/* Navigation */}
-        <nav className="flex-1 px-3 py-4 space-y-0.5">
+        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
           {navItems.map((item) => {
             const isActive = location === item.href;
             const Icon = item.icon;
             const isHighlight = item.highlight;
+            const showBadge = item.badgeKey === "urgentActions" && urgentCount > 0;
             return (
               <Link key={item.href} href={item.href}>
                 <div
@@ -120,7 +186,15 @@ export default function AppLayout({ children, title, subtitle }: AppLayoutProps)
                   >
                     {item.label}
                   </span>
-                  {isActive && (
+                  {showBadge && (
+                    <span
+                      className="w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
+                      style={{ background: "oklch(0.55 0.19 25)", color: "white", fontSize: "9px" }}
+                    >
+                      {urgentCount}
+                    </span>
+                  )}
+                  {isActive && !showBadge && (
                     <ChevronRight className="h-3 w-3 text-primary opacity-60" />
                   )}
                 </div>

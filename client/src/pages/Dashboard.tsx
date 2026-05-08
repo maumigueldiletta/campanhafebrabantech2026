@@ -5,7 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from "recharts";
-import { CheckCircle2, Clock, AlertTriangle, Target } from "lucide-react";
+import { CheckCircle2, Clock, AlertTriangle, Target, Presentation, Eye, Flame } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Link } from "wouter";
@@ -222,6 +222,20 @@ export default function Dashboard() {
 
   const criticalPending = actions.filter(a => a.priority === "critical" && a.status !== "done" && a.status !== "cancelled");
 
+  // Urgent actions (≤7 days)
+  const urgentActions = actions.filter(a => {
+    if (a.status === "done" || a.status === "cancelled") return false;
+    const parts = (a.endDate ?? a.startDate ?? "").trim().split(" ");
+    if (parts.length < 2) return false;
+    const MONTHS: Record<string, number> = { Jan: 0, Fev: 1, Mar: 2, Abr: 3, Mai: 4, Jun: 5, Jul: 6, Ago: 7, Set: 8, Out: 9, Nov: 10, Dez: 11 };
+    const day = parseInt(parts[0], 10);
+    const month = MONTHS[parts[1]];
+    if (isNaN(day) || month === undefined) return false;
+    const date = new Date(2026, month, day);
+    const in7Days = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+    return date >= today && date <= in7Days;
+  });
+
   return (
     <AppLayout title="Dashboard" subtitle="Visão geral da campanha FebrabanTech 2026">
 
@@ -286,6 +300,25 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Quick Actions Row */}
+      <div className="flex items-center gap-3 mb-6">
+        <Link href="/apresentacao">
+          <Button className="flex items-center gap-2 text-sm font-semibold" style={{ background: "oklch(0.55 0.19 25 / 0.15)", color: "oklch(0.65 0.18 25)", border: "1px solid oklch(0.55 0.19 25 / 0.30)" }}>
+            <Presentation className="h-4 w-4" /> Modo Apresentação
+          </Button>
+        </Link>
+        <a href="/view" target="_blank" rel="noopener noreferrer">
+          <Button className="flex items-center gap-2 text-sm font-semibold" style={{ background: "oklch(0.55 0.14 220 / 0.12)", color: "oklch(0.65 0.14 220)", border: "1px solid oklch(0.55 0.14 220 / 0.25)" }}>
+            <Eye className="h-4 w-4" /> Modo Leitura
+          </Button>
+        </a>
+        <Link href="/leads">
+          <Button className="flex items-center gap-2 text-sm font-semibold" style={{ background: "oklch(0.55 0.14 155 / 0.12)", color: "oklch(0.65 0.14 155)", border: "1px solid oklch(0.55 0.14 155 / 0.25)" }}>
+            <Flame className="h-4 w-4" /> Pipeline de Leads
+          </Button>
+        </Link>
       </div>
 
       {/* Countdown Banner */}
@@ -368,6 +401,45 @@ export default function Dashboard() {
           <DashboardDonut data={statusCounts} total={total} />
         </div>
       </div>
+
+      {/* Urgent Actions Panel */}
+      {urgentActions.length > 0 && (
+        <div
+          className="mb-6 rounded-2xl p-6"
+          style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.55 0.19 25 / 0.30)", boxShadow: "0 0 30px oklch(0.55 0.19 25 / 0.04) inset" }}
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4" style={{ color: "oklch(0.65 0.18 25)" }} />
+              <p className="text-sm font-bold" style={{ color: "oklch(0.65 0.18 25)" }}>Atenção Necessária</p>
+            </div>
+            <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ background: "oklch(0.55 0.19 25 / 0.15)", color: "oklch(0.65 0.18 25)", border: "1px solid oklch(0.55 0.19 25 / 0.25)" }}>
+              {urgentActions.length} ação{urgentActions.length !== 1 ? "ões" : ""} urgente{urgentActions.length !== 1 ? "s" : ""}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {urgentActions.slice(0, 6).map(a => {
+              const parts = (a.endDate ?? a.startDate ?? "").trim().split(" ");
+              const MONTHS: Record<string, number> = { Jan: 0, Fev: 1, Mar: 2, Abr: 3, Mai: 4, Jun: 5, Jul: 6, Ago: 7, Set: 8, Out: 9, Nov: 10, Dez: 11 };
+              const date = parts.length >= 2 ? new Date(2026, MONTHS[parts[1]] ?? 0, parseInt(parts[0], 10)) : null;
+              const daysLeft = date ? Math.ceil((date.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)) : null;
+              return (
+                <div key={a.id} className="p-3 rounded-xl" style={{ background: "oklch(0.14 0.012 255)", border: `1px solid ${daysLeft !== null && daysLeft <= 2 ? "oklch(0.55 0.19 25 / 0.40)" : "oklch(0.20 0.010 255)"}` }}>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-medium leading-tight" style={{ color: "oklch(0.85 0.008 255)" }}>{a.title}</p>
+                    {daysLeft !== null && (
+                      <span className="text-xs font-bold px-2 py-0.5 rounded-full flex-shrink-0" style={{ background: daysLeft <= 2 ? "oklch(0.55 0.19 25 / 0.15)" : "oklch(0.55 0.14 60 / 0.12)", color: daysLeft <= 2 ? "oklch(0.65 0.18 25)" : "oklch(0.70 0.14 60)" }}>
+                        {daysLeft === 0 ? "Hoje" : `${daysLeft}d`}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs mt-1" style={{ color: "oklch(0.48 0.008 255)" }}>{a.endDate ?? a.startDate}{a.assignee ? ` · 👤 ${a.assignee}` : ""}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Bottom Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

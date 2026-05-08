@@ -39,3 +39,23 @@
 - [x] BUG: Kanban — corrigido drag para coluna com cards (detecta coluna pelo card de destino)
 - [x] BUG: Quick Status — corrigido loading infinito (separado ícone de status do ícone de loading)
 - [x] Campo "Observações de Reunião" nas ações (schema, backend, UI no card e formulário)
+
+## Novas Funcionalidades - Maio 2026
+
+- [x] Alertas de Prazo: badge vermelho na sidebar para ações vencendo em ≤7 dias
+- [x] Alertas de Prazo: indicador visual nos cards de ação (data em vermelho + ícone de alerta)
+- [x] Alertas de Prazo: painel "Atenção Necessária" no Dashboard com lista de ações urgentes
+- [x] Dependências entre Ações: coluna action_dependencies no schema + db:push
+- [x] Dependências entre Ações: endpoints backend (addDependency, removeDependency, getDependencies)
+- [x] Dependências entre Ações: UI no formulário de edição para vincular ações dependentes
+- [x] Dependências entre Ações: indicador visual de bloqueio nos cards (ícone + tooltip)
+- [x] Pipeline de Leads: tabela leads no schema (nome, empresa, cargo, interesse, temperatura, próxima ação)
+- [x] Pipeline de Leads: endpoints tRPC CRUD completo
+- [x] Pipeline de Leads: página LeadsPage com listagem, filtros, criação e edição
+- [x] Pipeline de Leads: rota /leads e item na sidebar
+- [x] Modo Apresentação: componente PresentationMode fullscreen com slides automáticos
+- [x] Modo Apresentação: slides de KPIs, gráficos, próximas ações e contagem regressiva
+- [x] Modo Apresentação: botão de acesso no Dashboard
+- [x] Modo Leitura: rota pública /view com senha de acesso configurável
+- [x] Modo Leitura: endpoint backend para validar senha e gerar token de leitura
+- [x] Modo Leitura: página read-only mostrando Dashboard + Analytics sem sidebar de edição

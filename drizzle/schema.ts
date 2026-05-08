@@ -105,3 +105,47 @@ export const fairNotes = mysqlTable("fair_notes", {
 
 export type FairNote = typeof fairNotes.$inferSelect;
 export type InsertFairNote = typeof fairNotes.$inferInsert;
+
+// Dependências entre ações
+export const actionDependencies = mysqlTable("action_dependencies", {
+  id: int("id").autoincrement().primaryKey(),
+  actionId: int("actionId").notNull(),       // ação que depende
+  dependsOnId: int("dependsOnId").notNull(), // ação que precisa ser concluída antes
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ActionDependency = typeof actionDependencies.$inferSelect;
+export type InsertActionDependency = typeof actionDependencies.$inferInsert;
+
+// Pipeline de Leads FebrabanTech
+export const leads = mysqlTable("leads", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 200 }).notNull(),
+  company: varchar("company", { length: 200 }).notNull(),
+  role: varchar("role", { length: 150 }),
+  email: varchar("email", { length: 320 }),
+  phone: varchar("phone", { length: 50 }),
+  interest: mysqlEnum("interest", ["coreflow", "lia", "both", "undefined"]).default("undefined").notNull(),
+  temperature: mysqlEnum("temperature", ["hot", "warm", "cold"]).default("warm").notNull(),
+  status: mysqlEnum("status", ["new", "contacted", "demo_scheduled", "proposal", "closed_won", "closed_lost"]).default("new").notNull(),
+  nextAction: text("nextAction"),
+  notes: text("notes"),
+  capturedAt: varchar("capturedAt", { length: 50 }), // data de captura (ex: "24 Ago")
+  capturedBy: varchar("capturedBy", { length: 100 }).default("Você"),
+  isArchived: boolean("isArchived").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Lead = typeof leads.$inferSelect;
+export type InsertLead = typeof leads.$inferInsert;
+
+// Configurações da plataforma (para senha do modo leitura, etc.)
+export const platformSettings = mysqlTable("platform_settings", {
+  id: int("id").autoincrement().primaryKey(),
+  key: varchar("key", { length: 100 }).notNull().unique(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type PlatformSetting = typeof platformSettings.$inferSelect;

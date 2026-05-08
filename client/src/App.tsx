@@ -11,6 +11,9 @@ import AnalyticsPage from "./pages/AnalyticsPage";
 import ActivityPage from "./pages/ActivityPage";
 import FebrabanTechPage from "./pages/FebrabanTechPage";
 import KanbanPage from "./pages/KanbanPage";
+import LeadsPage from "./pages/LeadsPage";
+import PresentationMode from "./pages/PresentationMode";
+import ReadOnlyView from "./pages/ReadOnlyView";
 
 function Router() {
   return (
@@ -22,6 +25,9 @@ function Router() {
       <Route path="/atividade" component={ActivityPage} />
       <Route path="/febrabantech" component={FebrabanTechPage} />
       <Route path="/kanban" component={KanbanPage} />
+      <Route path="/leads" component={LeadsPage} />
+      <Route path="/apresentacao" component={PresentationMode} />
+      <Route path="/view" component={ReadOnlyView} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

@@ -1,6 +1,11 @@
-import { eq, desc, asc } from "drizzle-orm";
+import { eq, desc, asc, and, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, actions, actionComments, activityLog, campaignGoals, fairNotes, InsertAction, InsertActionComment, InsertCampaignGoal, InsertFairNote } from "../drizzle/schema";
+import {
+  InsertUser, users, actions, actionComments, activityLog, campaignGoals, fairNotes,
+  actionDependencies, leads, platformSettings,
+  InsertAction, InsertActionComment, InsertCampaignGoal, InsertFairNote,
+  InsertActionDependency, InsertLead
+} from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -166,7 +171,6 @@ export async function getAllGoals() {
   if (!db) return DEFAULT_GOALS.map((g, i) => ({ ...g, id: i + 1, updatedAt: new Date() }));
   const rows = await db.select().from(campaignGoals);
   if (rows.length === 0) {
-    // seed defaults
     await db.insert(campaignGoals).values(DEFAULT_GOALS);
     return db.select().from(campaignGoals);
   }
@@ -179,7 +183,8 @@ export async function updateGoal(key: string, current: number) {
   await db.update(campaignGoals).set({ current }).where(eq(campaignGoals.key, key));
 }
 
-// Fair Notes
+// ─── Fair Notes ──────────────────────────────────────────────────────────────
+
 export async function getAllFairNotes() {
   const db = await getDb();
   if (!db) return [];
@@ -208,4 +213,91 @@ export async function toggleFairNotePin(id: number, pinned: boolean) {
   const db = await getDb();
   if (!db) throw new Error("DB not available");
   await db.update(fairNotes).set({ pinned }).where(eq(fairNotes.id, id));
+}
+
+// ─── Action Dependencies ─────────────────────────────────────────────────────
+
+export async function getDependenciesForAction(actionId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(actionDependencies).where(eq(actionDependencies.actionId, actionId));
+}
+
+export async function getDependentsOfAction(dependsOnId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(actionDependencies).where(eq(actionDependencies.dependsOnId, dependsOnId));
+}
+
+export async function addActionDependency(data: InsertActionDependency) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  // Check if already exists
+  const existing = await db.select().from(actionDependencies)
+    .where(and(eq(actionDependencies.actionId, data.actionId), eq(actionDependencies.dependsOnId, data.dependsOnId)))
+    .limit(1);
+  if (existing.length > 0) return; // Already exists, skip
+  await db.insert(actionDependencies).values(data);
+}
+
+export async function removeActionDependency(actionId: number, dependsOnId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.delete(actionDependencies)
+    .where(and(eq(actionDependencies.actionId, actionId), eq(actionDependencies.dependsOnId, dependsOnId)));
+}
+
+export async function getAllDependencies() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(actionDependencies);
+}
+
+// ─── Leads ───────────────────────────────────────────────────────────────────
+
+export async function getAllLeads() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(leads).where(eq(leads.isArchived, false)).orderBy(desc(leads.createdAt));
+}
+
+export async function getLeadById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(leads).where(eq(leads.id, id)).limit(1);
+  return result[0];
+}
+
+export async function createLead(data: InsertLead) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.insert(leads).values(data);
+}
+
+export async function updateLead(id: number, data: Partial<InsertLead>) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.update(leads).set(data).where(eq(leads.id, id));
+}
+
+export async function deleteLead(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.update(leads).set({ isArchived: true }).where(eq(leads.id, id));
+}
+
+// ─── Platform Settings ───────────────────────────────────────────────────────
+
+export async function getSetting(key: string): Promise<string | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(platformSettings).where(eq(platformSettings.key, key)).limit(1);
+  return result[0]?.value ?? null;
+}
+
+export async function setSetting(key: string, value: string): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.insert(platformSettings).values({ key, value })
+    .onDuplicateKeyUpdate({ set: { value } });
 }
