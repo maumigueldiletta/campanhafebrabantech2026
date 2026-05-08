@@ -18,3 +18,8 @@
 - [x] Adicionar Google Fonts (Inter)
 - [x] Escrever testes vitest
 - [x] Salvar checkpoint final
+- [x] Remover logo Diletta da sidebar
+- [x] Redesign completo do CSS: paleta sofisticada, gradientes sutis, contraste equilibrado
+- [x] Redesign do AppLayout: sidebar elegante, tipografia refinada
+- [x] Redesign do Dashboard: cards premium, gráficos com cores suaves
+- [x] Ajustar todas as páginas para nova identidade visual (Ações, Calendário, Analytics, Atividade)

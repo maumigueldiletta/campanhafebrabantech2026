@@ -32,19 +32,22 @@ function ActionCard({ action, onEdit, onDelete }: { action: Action; onEdit: (a: 
   const addComment = trpc.actions.addComment.useMutation({ onSuccess: () => { setNewComment(""); toast.success("Comentário adicionado!"); } });
 
   return (
-    <Card className="p-5 border-border bg-card card-glow hover:border-primary/30 transition-all">
+    <div
+      className="p-5 rounded-2xl card-glow transition-all"
+      style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}
+    >
       <div className="flex items-start gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
-              <h3 className="font-bold text-foreground text-base leading-tight">{action.title}</h3>
-              <p className="text-xs text-muted-foreground mt-1">{action.startDate}{action.endDate && action.endDate !== action.startDate ? ` → ${action.endDate}` : ""} · {action.channel}</p>
+              <h3 className="font-semibold text-base leading-tight" style={{ color: "oklch(0.90 0.008 255)" }}>{action.title}</h3>
+              <p className="text-xs mt-1" style={{ color: "oklch(0.45 0.008 255)" }}>{action.startDate}{action.endDate && action.endDate !== action.startDate ? ` → ${action.endDate}` : ""} · {action.channel}</p>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground" onClick={() => onEdit(action)}>
+            <div className="flex items-center gap-1 flex-shrink-0">
+              <Button variant="ghost" size="icon" className="h-7 w-7" style={{ color: "oklch(0.40 0.008 255)" }} onClick={() => onEdit(action)}>
                 <Pencil className="h-3.5 w-3.5" />
               </Button>
-              <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => onDelete(action.id)}>
+              <Button variant="ghost" size="icon" className="h-7 w-7" style={{ color: "oklch(0.40 0.008 255)" }} onClick={() => onDelete(action.id)}>
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             </div>
@@ -74,8 +77,14 @@ function ActionCard({ action, onEdit, onDelete }: { action: Action; onEdit: (a: 
           </div>
 
           {action.notes && (
-            <div className="mt-3 bg-secondary/50 border-l-2 border-primary pl-3 py-1.5 rounded-r">
-              <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground">Nota:</span> {action.notes}</p>
+            <div
+              className="mt-3 pl-3 py-2 rounded-r-lg"
+              style={{ borderLeft: "2px solid oklch(0.55 0.19 25 / 0.35)", background: "oklch(0.14 0.012 255)" }}
+            >
+              <p className="text-xs" style={{ color: "oklch(0.50 0.008 255)" }}>
+                <span className="font-semibold" style={{ color: "oklch(0.75 0.008 255)" }}>Nota: </span>
+                {action.notes}
+              </p>
             </div>
           )}
 
@@ -112,7 +121,7 @@ function ActionCard({ action, onEdit, onDelete }: { action: Action; onEdit: (a: 
           </div>
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -309,8 +318,11 @@ export default function ActionsPage() {
           return (
             <div key={month}>
               <div className="flex items-center gap-3 mb-4">
-                <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
-                  <span className="text-primary-foreground font-bold text-sm">{month.substring(0, 3)}</span>
+                <div
+                  className="h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                  style={{ background: "oklch(0.55 0.19 25 / 0.12)", border: "1px solid oklch(0.55 0.19 25 / 0.22)" }}
+                >
+                  <span className="font-bold text-xs" style={{ color: "oklch(0.65 0.16 25)" }}>{month.substring(0, 3).toUpperCase()}</span>
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-foreground">{month}</h2>

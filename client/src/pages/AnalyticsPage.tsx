@@ -11,15 +11,22 @@ const MONTHS = ["Maio", "Junho", "Julho", "Agosto", "Setembro"];
 const CHANNELS = ["Email Marketing", "LinkedIn (Orgânico)", "LinkedIn Ads (Pago)", "Website / Landing Page", "Parcerias / Outbound", "Outbound / SDR", "Webinar / Evento Online", "Evento / Feira", "CRM (Pipedrive/Outro)", "Vendas / Reuniões"];
 
 const STATUS_COLORS: Record<string, string> = {
-  pending: "#EAB308", in_progress: "#3B82F6", done: "#22C55E", blocked: "#EF4444", cancelled: "#6B7280",
+  pending: "oklch(0.68 0.14 55)", in_progress: "oklch(0.60 0.14 220)", done: "oklch(0.65 0.14 155)", blocked: "oklch(0.58 0.18 25)", cancelled: "oklch(0.38 0.005 255)",
 };
 const PRIORITY_COLORS: Record<string, string> = {
-  low: "#6B7280", medium: "#3B82F6", high: "#F97316", critical: "#EF4444",
+  low: "oklch(0.40 0.005 255)", medium: "oklch(0.60 0.14 220)", high: "oklch(0.68 0.14 55)", critical: "oklch(0.58 0.18 25)",
 };
 
 const TOOLTIP_STYLE = {
-  contentStyle: { background: "oklch(0.14 0.015 265)", border: "1px solid oklch(0.22 0.015 265)", borderRadius: "8px", color: "oklch(0.97 0.005 265)" },
-  labelStyle: { color: "oklch(0.97 0.005 265)" },
+  contentStyle: {
+    background: "oklch(0.13 0.012 255)",
+    border: "1px solid oklch(0.22 0.010 255)",
+    borderRadius: "10px",
+    color: "oklch(0.88 0.008 255)",
+    fontSize: "12px",
+    boxShadow: "0 8px 32px oklch(0 0 0 / 0.4)",
+  },
+  labelStyle: { color: "oklch(0.55 0.008 255)", marginBottom: "4px" },
 };
 
 export default function AnalyticsPage() {
@@ -92,23 +99,23 @@ export default function AnalyticsPage() {
       {/* Summary Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
         {[
-          { label: "Total", value: total, color: "text-foreground" },
-          { label: "Concluídas", value: done, color: "text-green-400" },
-          { label: "Em Progresso", value: inProgress, color: "text-blue-400" },
-          { label: "Pendentes", value: pending, color: "text-yellow-400" },
-          { label: "Progresso", value: `${overallProgress}%`, color: "text-primary" },
+          { label: "Total", value: total, color: "oklch(0.88 0.008 255)" },
+          { label: "Conclu\u00eddas", value: done, color: "oklch(0.68 0.14 155)" },
+          { label: "Em Progresso", value: inProgress, color: "oklch(0.65 0.14 220)" },
+          { label: "Pendentes", value: pending, color: "oklch(0.72 0.12 55)" },
+          { label: "Progresso", value: `${overallProgress}%`, color: "oklch(0.65 0.16 25)" },
         ].map(stat => (
-          <Card key={stat.label} className="p-4 border-border bg-card text-center">
-            <p className={`text-3xl font-black ${stat.color}`}>{stat.value}</p>
-            <p className="text-xs text-muted-foreground mt-1">{stat.label}</p>
-          </Card>
+          <div key={stat.label} className="p-4 rounded-2xl text-center" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
+            <p className="text-3xl font-black" style={{ color: stat.color }}>{stat.value}</p>
+            <p className="text-xs mt-1" style={{ color: "oklch(0.45 0.008 255)" }}>{stat.label}</p>
+          </div>
         ))}
       </div>
 
       {/* Row 1: By Month + Status Pie */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <Card className="lg:col-span-2 p-6 border-border bg-card">
-          <h3 className="text-base font-bold text-foreground mb-5">Progresso por Mês (%)</h3>
+        <div className="lg:col-span-2 p-6 rounded-2xl" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
+          <h3 className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>Progresso por Mês (%)</h3>
           <ResponsiveContainer width="100%" height={240}>
             <AreaChart data={byMonth}>
               <defs>
@@ -124,10 +131,10 @@ export default function AnalyticsPage() {
               <Area type="monotone" dataKey="progress" stroke="oklch(0.53 0.22 27)" fill="url(#progressGrad)" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
-        </Card>
+        </div>
 
-        <Card className="p-6 border-border bg-card">
-          <h3 className="text-base font-bold text-foreground mb-5">Status</h3>
+        <div className="p-6 rounded-2xl" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
+          <h3 className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>Status</h3>
           <ResponsiveContainer width="100%" height={240}>
             <PieChart>
               <Pie data={statusData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
@@ -137,13 +144,13 @@ export default function AnalyticsPage() {
               <Legend formatter={(v) => <span style={{ color: "oklch(0.65 0.01 265)", fontSize: "12px" }}>{v}</span>} />
             </PieChart>
           </ResponsiveContainer>
-        </Card>
+        </div>
       </div>
 
       {/* Row 2: By Channel + Priority */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <Card className="lg:col-span-2 p-6 border-border bg-card">
-          <h3 className="text-base font-bold text-foreground mb-5">Ações por Canal</h3>
+        <div className="lg:col-span-2 p-6 rounded-2xl" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
+          <h3 className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>Ações por Canal</h3>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={byChannel} layout="vertical" barSize={16}>
               <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.22 0.015 265)" horizontal={false} />
@@ -154,10 +161,10 @@ export default function AnalyticsPage() {
               <Bar dataKey="done" name="Concluído" fill="#22C55E" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        </Card>
+        </div>
 
-        <Card className="p-6 border-border bg-card">
-          <h3 className="text-base font-bold text-foreground mb-5">Prioridade</h3>
+        <div className="p-6 rounded-2xl" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
+          <h3 className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>Prioridade</h3>
           <ResponsiveContainer width="100%" height={240}>
             <PieChart>
               <Pie data={priorityData} cx="50%" cy="50%" outerRadius={80} paddingAngle={3} dataKey="value">
@@ -167,35 +174,38 @@ export default function AnalyticsPage() {
               <Legend formatter={(v) => <span style={{ color: "oklch(0.65 0.01 265)", fontSize: "12px" }}>{v}</span>} />
             </PieChart>
           </ResponsiveContainer>
-        </Card>
+        </div>
       </div>
 
       {/* Row 3: Stacked bar + Assignees */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2 p-6 border-border bg-card">
-          <h3 className="text-base font-bold text-foreground mb-5">Distribuição de Status por Mês</h3>
+        <div className="lg:col-span-2 p-6 rounded-2xl" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
+          <h3 className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>Distribuição de Status por Mês</h3>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={byMonth}>
               <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.22 0.015 265)" />
               <XAxis dataKey="month" tick={{ fill: "oklch(0.65 0.01 265)", fontSize: 12 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "oklch(0.65 0.01 265)", fontSize: 12 }} axisLine={false} tickLine={false} />
               <Tooltip {...TOOLTIP_STYLE} />
-              <Legend formatter={(v) => <span style={{ color: "oklch(0.65 0.01 265)", fontSize: "12px" }}>{v}</span>} />
-              <Bar dataKey="done" name="Concluído" fill="#22C55E" stackId="a" />
-              <Bar dataKey="in_progress" name="Em Progresso" fill="#3B82F6" stackId="a" />
-              <Bar dataKey="pending" name="Pendente" fill="#EAB308" stackId="a" />
-              <Bar dataKey="blocked" name="Bloqueado" fill="#EF4444" stackId="a" radius={[4, 4, 0, 0]} />
+              <Legend formatter={(v) => <span style={{ color: "oklch(0.55 0.008 255)", fontSize: "12px" }}>{v}</span>} />
+              <Bar dataKey="done" name="Conclu\u00eddo" fill="oklch(0.65 0.14 155)" stackId="a" />
+              <Bar dataKey="in_progress" name="Em Progresso" fill="oklch(0.60 0.14 220)" stackId="a" />
+              <Bar dataKey="pending" name="Pendente" fill="oklch(0.68 0.14 55 / 0.8)" stackId="a" />
+              <Bar dataKey="blocked" name="Bloqueado" fill="oklch(0.58 0.18 25)" stackId="a" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        </Card>
+        </div>
 
-        <Card className="p-6 border-border bg-card">
-          <h3 className="text-base font-bold text-foreground mb-5">Por Responsável</h3>
+        <div className="p-6 rounded-2xl" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
+          <h3 className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>Por Respons\u00e1vel</h3>
           <div className="space-y-3">
             {assigneeData.map(a => (
               <div key={a.name} className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center flex-shrink-0">
-                  <span className="text-xs font-bold text-primary">{a.name.charAt(0)}</span>
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+                  style={{ background: "oklch(0.55 0.19 25 / 0.12)", border: "1px solid oklch(0.55 0.19 25 / 0.22)" }}
+                >
+                  <span className="text-xs font-bold" style={{ color: "oklch(0.65 0.16 25)" }}>{a.name.charAt(0)}</span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-center mb-1">
@@ -209,7 +219,7 @@ export default function AnalyticsPage() {
               </div>
             ))}
           </div>
-        </Card>
+        </div>
       </div>
     </AppLayout>
   );

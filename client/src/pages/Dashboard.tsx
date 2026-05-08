@@ -1,25 +1,18 @@
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend
 } from "recharts";
-import { CheckCircle2, Clock, AlertTriangle, XCircle, TrendingUp, Users, Target, Calendar } from "lucide-react";
+import { CheckCircle2, Clock, AlertTriangle, Target } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
 
-const STATUS_COLORS: Record<string, string> = {
-  pending: "#EAB308",
-  in_progress: "#3B82F6",
-  done: "#22C55E",
-  blocked: "#EF4444",
-  cancelled: "#6B7280",
-};
+const MONTH_ORDER = ["Maio", "Junho", "Julho", "Agosto", "Setembro"];
 
 const STATUS_LABELS: Record<string, string> = {
   pending: "Pendente",
@@ -29,7 +22,54 @@ const STATUS_LABELS: Record<string, string> = {
   cancelled: "Cancelado",
 };
 
-const MONTH_ORDER = ["Maio", "Junho", "Julho", "Agosto", "Setembro"];
+// Paleta suave e harmônica
+const CHART_COLORS = {
+  done:        "oklch(0.65 0.14 155)",
+  in_progress: "oklch(0.60 0.14 220)",
+  pending:     "oklch(0.68 0.14 55)",
+  blocked:     "oklch(0.60 0.16 25)",
+};
+
+const TOOLTIP_STYLE = {
+  contentStyle: {
+    background: "oklch(0.13 0.012 255)",
+    border: "1px solid oklch(0.22 0.010 255)",
+    borderRadius: "10px",
+    color: "oklch(0.88 0.008 255)",
+    fontSize: "12px",
+    boxShadow: "0 8px 32px oklch(0 0 0 / 0.4)",
+  },
+  labelStyle: { color: "oklch(0.65 0.008 255)", marginBottom: "4px" },
+};
+
+function StatCard({ label, value, icon: Icon, color, bgColor }: {
+  label: string; value: number | string; icon: any; color: string; bgColor: string;
+}) {
+  return (
+    <div
+      className="rounded-2xl p-5 flex items-start justify-between card-glow"
+      style={{
+        background: "oklch(0.12 0.012 255)",
+        border: "1px solid oklch(0.18 0.010 255)",
+      }}
+    >
+      <div>
+        <p className="text-xs font-medium tracking-wide uppercase" style={{ color: "oklch(0.48 0.008 255)" }}>
+          {label}
+        </p>
+        <p className="text-4xl font-bold mt-2 tracking-tight" style={{ color }}>
+          {value}
+        </p>
+      </div>
+      <div
+        className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+        style={{ background: bgColor }}
+      >
+        <Icon className="h-4 w-4" style={{ color }} />
+      </div>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const { data: actions = [], isLoading } = trpc.actions.list.useQuery();
@@ -41,7 +81,6 @@ export default function Dashboard() {
       }
     },
   });
-  const utils = trpc.useUtils();
 
   useEffect(() => {
     if (!isLoading && actions.length === 0) {
@@ -56,169 +95,225 @@ export default function Dashboard() {
   const blocked = actions.filter(a => a.status === "blocked").length;
   const progress = total > 0 ? Math.round((done / total) * 100) : 0;
 
-  // Days until fair
   const fairDate = new Date("2026-08-24");
   const today = new Date();
   const daysUntilFair = Math.max(0, Math.ceil((fairDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
 
-  // By month chart
   const byMonth = MONTH_ORDER.map(month => {
-    const monthActions = actions.filter(a => a.month === month);
+    const ma = actions.filter(a => a.month === month);
     return {
       month: month.substring(0, 3),
-      total: monthActions.length,
-      done: monthActions.filter(a => a.status === "done").length,
-      pending: monthActions.filter(a => a.status === "pending").length,
-      in_progress: monthActions.filter(a => a.status === "in_progress").length,
+      done: ma.filter(a => a.status === "done").length,
+      in_progress: ma.filter(a => a.status === "in_progress").length,
+      pending: ma.filter(a => a.status === "pending").length,
     };
   });
 
-  // Status pie
-  const statusCounts = Object.entries(STATUS_LABELS).map(([key, label]) => ({
-    name: label,
-    value: actions.filter(a => a.status === key).length,
-    color: STATUS_COLORS[key],
-  })).filter(s => s.value > 0);
+  const statusCounts = [
+    { name: "Pendente", value: pending, color: CHART_COLORS.pending },
+    { name: "Em Progresso", value: inProgress, color: CHART_COLORS.in_progress },
+    { name: "Concluído", value: done, color: CHART_COLORS.done },
+    { name: "Bloqueado", value: blocked, color: CHART_COLORS.blocked },
+  ].filter(s => s.value > 0);
 
-  // Critical actions
   const criticalPending = actions.filter(a => a.priority === "critical" && a.status !== "done" && a.status !== "cancelled");
-
-  const kpis = [
-    { label: "Total de Ações", value: total, icon: Target, color: "text-foreground", bg: "bg-secondary" },
-    { label: "Concluídas", value: done, icon: CheckCircle2, color: "text-green-400", bg: "bg-green-500/10" },
-    { label: "Em Progresso", value: inProgress, icon: Clock, color: "text-blue-400", bg: "bg-blue-500/10" },
-    { label: "Bloqueadas", value: blocked, icon: AlertTriangle, color: "text-red-400", bg: "bg-red-500/10" },
-  ];
 
   return (
     <AppLayout title="Dashboard" subtitle="Visão geral da campanha FebrabanTech 2026">
+
       {/* Countdown Banner */}
-      <div className="mb-8 bg-gradient-to-r from-primary/20 via-primary/10 to-transparent border border-primary/30 rounded-xl p-6 flex items-center justify-between">
+      <div
+        className="mb-8 rounded-2xl p-6 flex items-center justify-between"
+        style={{
+          background: "linear-gradient(135deg, oklch(0.14 0.012 255) 0%, oklch(0.12 0.012 255) 100%)",
+          border: "1px solid oklch(0.55 0.19 25 / 0.20)",
+          boxShadow: "0 0 40px oklch(0.55 0.19 25 / 0.05) inset",
+        }}
+      >
         <div>
-          <p className="text-sm font-semibold text-primary uppercase tracking-wider">Contagem Regressiva</p>
-          <p className="text-4xl font-black text-foreground mt-1">{daysUntilFair} dias</p>
-          <p className="text-muted-foreground text-sm mt-1">para a FebrabanTech 2026 · 24-26 de Agosto</p>
+          <p className="text-xs font-semibold tracking-widest uppercase" style={{ color: "oklch(0.60 0.16 25)" }}>
+            Contagem Regressiva
+          </p>
+          <p className="text-5xl font-black tracking-tight mt-1" style={{ color: "oklch(0.93 0.008 255)" }}>
+            {daysUntilFair}
+            <span className="text-2xl font-medium ml-2" style={{ color: "oklch(0.55 0.008 255)" }}>dias</span>
+          </p>
+          <p className="text-sm mt-1.5" style={{ color: "oklch(0.48 0.008 255)" }}>
+            para a FebrabanTech 2026 · 24–26 de Agosto · Anhembi
+          </p>
         </div>
         <div className="text-right">
-          <p className="text-sm text-muted-foreground">Progresso Geral</p>
-          <p className="text-3xl font-bold text-primary mt-1">{progress}%</p>
-          <Progress value={progress} className="w-40 mt-2 h-2" />
+          <p className="text-xs tracking-wide uppercase" style={{ color: "oklch(0.48 0.008 255)" }}>
+            Progresso Geral
+          </p>
+          <p className="text-4xl font-black mt-1" style={{ color: "oklch(0.60 0.16 25)" }}>
+            {progress}%
+          </p>
+          <div className="w-44 mt-2">
+            <Progress value={progress} className="h-1.5" />
+          </div>
         </div>
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {kpis.map((kpi) => {
-          const Icon = kpi.icon;
-          return (
-            <Card key={kpi.label} className="p-5 card-glow border-border bg-card">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground font-medium">{kpi.label}</p>
-                  <p className={`text-4xl font-black mt-2 ${kpi.color}`}>{kpi.value}</p>
-                </div>
-                <div className={`p-2 rounded-lg ${kpi.bg}`}>
-                  <Icon className={`h-5 w-5 ${kpi.color}`} />
-                </div>
-              </div>
-            </Card>
-          );
-        })}
+        <StatCard label="Total de Ações" value={total} icon={Target}
+          color="oklch(0.88 0.008 255)" bgColor="oklch(0.88 0.008 255 / 0.08)" />
+        <StatCard label="Concluídas" value={done} icon={CheckCircle2}
+          color="oklch(0.68 0.14 155)" bgColor="oklch(0.65 0.14 155 / 0.10)" />
+        <StatCard label="Em Progresso" value={inProgress} icon={Clock}
+          color="oklch(0.65 0.14 220)" bgColor="oklch(0.60 0.14 220 / 0.10)" />
+        <StatCard label="Bloqueadas" value={blocked} icon={AlertTriangle}
+          color="oklch(0.65 0.16 25)" bgColor="oklch(0.55 0.19 25 / 0.10)" />
       </div>
 
       {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-        {/* Bar Chart - By Month */}
-        <Card className="lg:col-span-2 p-6 border-border bg-card">
-          <h3 className="text-base font-bold text-foreground mb-5">Ações por Mês</h3>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={byMonth} barGap={4}>
-              <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.22 0.015 265)" />
-              <XAxis dataKey="month" tick={{ fill: "oklch(0.65 0.01 265)", fontSize: 12 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: "oklch(0.65 0.01 265)", fontSize: 12 }} axisLine={false} tickLine={false} />
-              <Tooltip
-                contentStyle={{ background: "oklch(0.14 0.015 265)", border: "1px solid oklch(0.22 0.015 265)", borderRadius: "8px", color: "oklch(0.97 0.005 265)" }}
-              />
-              <Bar dataKey="done" name="Concluído" fill="#22C55E" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="in_progress" name="Em Progresso" fill="#3B82F6" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="pending" name="Pendente" fill="#EAB308" radius={[4, 4, 0, 0]} />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+        {/* Bar Chart */}
+        <div
+          className="lg:col-span-2 rounded-2xl p-6"
+          style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}
+        >
+          <p className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>
+            Ações por Mês
+          </p>
+          <ResponsiveContainer width="100%" height={210}>
+            <BarChart data={byMonth} barGap={3} barCategoryGap="35%">
+              <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.18 0.010 255)" vertical={false} />
+              <XAxis dataKey="month" tick={{ fill: "oklch(0.45 0.008 255)", fontSize: 12 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: "oklch(0.45 0.008 255)", fontSize: 11 }} axisLine={false} tickLine={false} />
+              <Tooltip {...TOOLTIP_STYLE} />
+              <Bar dataKey="done" name="Concluído" fill="oklch(0.65 0.14 155)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="in_progress" name="Em Progresso" fill="oklch(0.60 0.14 220)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="pending" name="Pendente" fill="oklch(0.65 0.14 55 / 0.7)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        </Card>
+        </div>
 
-        {/* Pie Chart - Status */}
-        <Card className="p-6 border-border bg-card">
-          <h3 className="text-base font-bold text-foreground mb-5">Status Geral</h3>
-          <ResponsiveContainer width="100%" height={220}>
+        {/* Pie Chart */}
+        <div
+          className="rounded-2xl p-6"
+          style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}
+        >
+          <p className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>
+            Status Geral
+          </p>
+          <ResponsiveContainer width="100%" height={210}>
             <PieChart>
-              <Pie data={statusCounts} cx="50%" cy="50%" innerRadius={55} outerRadius={80} paddingAngle={3} dataKey="value">
-                {statusCounts.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
+              <Pie data={statusCounts} cx="50%" cy="45%" innerRadius={52} outerRadius={76} paddingAngle={3} dataKey="value">
+                {statusCounts.map((entry, i) => <Cell key={i} fill={entry.color} />)}
               </Pie>
-              <Tooltip
-                contentStyle={{ background: "oklch(0.14 0.015 265)", border: "1px solid oklch(0.22 0.015 265)", borderRadius: "8px", color: "oklch(0.97 0.005 265)" }}
+              <Tooltip {...TOOLTIP_STYLE} />
+              <Legend
+                iconType="circle"
+                iconSize={7}
+                formatter={(v) => <span style={{ color: "oklch(0.55 0.008 255)", fontSize: "11px" }}>{v}</span>}
               />
-              <Legend formatter={(value) => <span style={{ color: "oklch(0.65 0.01 265)", fontSize: "12px" }}>{value}</span>} />
             </PieChart>
           </ResponsiveContainer>
-        </Card>
+        </div>
       </div>
 
-      {/* Critical Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="p-6 border-border bg-card">
+      {/* Bottom Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Critical Actions */}
+        <div
+          className="rounded-2xl p-6"
+          style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}
+        >
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-bold text-foreground">Ações Críticas Pendentes</h3>
-            <Badge variant="outline" className="border-red-500/50 text-red-400">{criticalPending.length}</Badge>
+            <p className="text-sm font-semibold" style={{ color: "oklch(0.75 0.008 255)" }}>
+              Ações Críticas Pendentes
+            </p>
+            <span
+              className="text-xs font-semibold px-2.5 py-1 rounded-full"
+              style={{ background: "oklch(0.55 0.19 25 / 0.12)", color: "oklch(0.65 0.16 25)", border: "1px solid oklch(0.55 0.19 25 / 0.20)" }}
+            >
+              {criticalPending.length}
+            </span>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {criticalPending.slice(0, 5).map((action) => (
-              <div key={action.id} className="flex items-start gap-3 p-3 rounded-lg bg-secondary/50 border border-border">
-                <AlertTriangle className="h-4 w-4 text-red-400 flex-shrink-0 mt-0.5" />
+              <div
+                key={action.id}
+                className="flex items-start gap-3 p-3 rounded-xl"
+                style={{ background: "oklch(0.14 0.012 255)", border: "1px solid oklch(0.20 0.010 255)" }}
+              >
+                <div
+                  className="w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5"
+                  style={{ background: "oklch(0.60 0.16 25)" }}
+                />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-foreground truncate">{action.title}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{action.month} · {action.startDate}</p>
+                  <p className="text-sm font-medium truncate" style={{ color: "oklch(0.85 0.008 255)" }}>
+                    {action.title}
+                  </p>
+                  <p className="text-xs mt-0.5" style={{ color: "oklch(0.45 0.008 255)" }}>
+                    {action.month} · {action.startDate}
+                  </p>
                 </div>
-                <Badge className="status-pending text-xs flex-shrink-0">Pendente</Badge>
+                <span className={`status-${action.status} flex-shrink-0`}>
+                  {STATUS_LABELS[action.status]}
+                </span>
               </div>
             ))}
             {criticalPending.length === 0 && (
-              <p className="text-sm text-muted-foreground text-center py-4">Nenhuma ação crítica pendente!</p>
+              <p className="text-sm text-center py-6" style={{ color: "oklch(0.40 0.008 255)" }}>
+                Nenhuma ação crítica pendente
+              </p>
             )}
           </div>
           {criticalPending.length > 5 && (
             <Link href="/acoes">
-              <Button variant="ghost" size="sm" className="mt-3 w-full text-muted-foreground hover:text-foreground">
+              <Button variant="ghost" size="sm" className="mt-3 w-full text-xs" style={{ color: "oklch(0.45 0.008 255)" }}>
                 Ver todas ({criticalPending.length})
               </Button>
             </Link>
           )}
-        </Card>
+        </div>
 
         {/* Metas */}
-        <Card className="p-6 border-border bg-card">
-          <h3 className="text-base font-bold text-foreground mb-4">Metas da Campanha</h3>
-          <div className="space-y-4">
+        <div
+          className="rounded-2xl p-6"
+          style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}
+        >
+          <p className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>
+            Metas da Campanha
+          </p>
+          <div className="space-y-5">
             {[
-              { label: "Leads ativados", target: "2.000+", current: 0, max: 2000 },
-              { label: "Demos pré-agendadas", target: "100-150", current: 0, max: 150 },
-              { label: "Visitas ao estande", target: "800-1.200", current: 0, max: 1200 },
-              { label: "Reuniões pós-feira", target: "100-150", current: 0, max: 150 },
+              { label: "Leads ativados", target: "2.000+", current: 0, max: 2000, color: "oklch(0.60 0.14 220)" },
+              { label: "Demos pré-agendadas", target: "100–150", current: 0, max: 150, color: "oklch(0.65 0.14 155)" },
+              { label: "Visitas ao estande", target: "800–1.200", current: 0, max: 1200, color: "oklch(0.55 0.19 25)" },
+              { label: "Reuniões pós-feira", target: "100–150", current: 0, max: 150, color: "oklch(0.58 0.16 290)" },
             ].map((meta) => (
               <div key={meta.label}>
-                <div className="flex justify-between items-center mb-1.5">
-                  <span className="text-sm text-foreground font-medium">{meta.label}</span>
-                  <span className="text-xs text-muted-foreground">{meta.current} / {meta.target}</span>
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-sm font-medium" style={{ color: "oklch(0.78 0.008 255)" }}>
+                    {meta.label}
+                  </span>
+                  <span className="text-xs" style={{ color: "oklch(0.45 0.008 255)" }}>
+                    {meta.current} / {meta.target}
+                  </span>
                 </div>
-                <Progress value={(meta.current / meta.max) * 100} className="h-1.5" />
+                <div
+                  className="h-1.5 rounded-full overflow-hidden"
+                  style={{ background: "oklch(0.18 0.010 255)" }}
+                >
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${(meta.current / meta.max) * 100}%`,
+                      background: meta.color,
+                    }}
+                  />
+                </div>
               </div>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground mt-4 text-center">
+          <p className="text-xs mt-5 text-center" style={{ color: "oklch(0.35 0.006 255)" }}>
             Atualize as metas conforme a campanha avança
           </p>
-        </Card>
+        </div>
       </div>
     </AppLayout>
   );
