@@ -28,6 +28,11 @@
 - [x] Redesign dos gráficos pizza (elegante, sem borda branca, com gradiente)
 - [x] Logos CoreFlow e LIA em destaque no cabeçalho do Dashboard
 - [x] Nova aba FebrabanTech 2026 com notícias, trilhas, speakers e parceiros
-- [ ] Tracker de Metas editável no Dashboard (leads ativados, demos agendadas, visitas ao estande)
-- [ ] Botão Quick Status nas Ações (mudar status com 1 clique direto no card)
-- [ ] Checkpoint e orientações de publicação
+- [x] Tracker de Metas editável no Dashboard (leads ativados, demos agendadas, visitas ao estande)
+- [x] Botão Quick Status nas Ações (mudar status com 1 clique direto no card)
+- [x] Checkpoint e orientações de publicação
+- [ ] Notificações de prazo: badge de alerta vermelho para tarefas com vencimento nos próximos 7 dias (Dashboard e Ações)
+- [ ] Checkpoint final para publicação
+- [ ] Visualização Kanban com colunas de status e drag-and-drop
+- [ ] Sistema de anotações na aba FebrabanTech 2026
+- [ ] Checkpoint final

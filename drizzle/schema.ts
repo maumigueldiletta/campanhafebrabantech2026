@@ -90,3 +90,17 @@ export const campaignGoals = mysqlTable("campaign_goals", {
 
 export type CampaignGoal = typeof campaignGoals.$inferSelect;
 export type InsertCampaignGoal = typeof campaignGoals.$inferInsert;
+
+// Anotações da FebrabanTech
+export const fairNotes = mysqlTable("fair_notes", {
+  id: int("id").autoincrement().primaryKey(),
+  content: text("content").notNull(),
+  category: varchar("category", { length: 64 }).default("geral").notNull(),
+  authorName: varchar("authorName", { length: 128 }).default("Você").notNull(),
+  pinned: boolean("pinned").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type FairNote = typeof fairNotes.$inferSelect;
+export type InsertFairNote = typeof fairNotes.$inferInsert;

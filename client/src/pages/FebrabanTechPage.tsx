@@ -1,6 +1,8 @@
 import { useState } from "react";
 import AppLayout from "@/components/AppLayout";
-import { Search, ExternalLink, Calendar, MapPin, Users, Mic2, Tag, Zap, Shield, Globe, Brain, CreditCard, Lock, Leaf, Scale, Rocket } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { Search, ExternalLink, Calendar, MapPin, Users, Mic2, Tag, Zap, Shield, Globe, Brain, CreditCard, Lock, Leaf, Scale, Rocket, StickyNote, Pin, PinOff, Trash2, Plus, Edit3, Check, X } from "lucide-react";
+import { toast } from "sonner";
 
 // ─── DATA ────────────────────────────────────────────────────────────────────
 
@@ -285,11 +287,153 @@ function TagBadge({ tag }: { tag: string }) {
   );
 }
 
-type TabId = "overview" | "tracks" | "speakers" | "companies" | "news";
+// ─── NOTE CARD COMPONENT ─────────────────────────────────────────────────────
+
+function NoteCard({
+  note,
+  editingId,
+  editContent,
+  setEditingId,
+  setEditContent,
+  onUpdate,
+  onDelete,
+  onTogglePin,
+}: {
+  note: { id: number; content: string; category: string; authorName: string; pinned: boolean; createdAt: Date };
+  editingId: number | null;
+  editContent: string;
+  setEditingId: (id: number | null) => void;
+  setEditContent: (v: string) => void;
+  onUpdate: (id: number, content: string) => void;
+  onDelete: (id: number) => void;
+  onTogglePin: (id: number, pinned: boolean) => void;
+}) {
+  const catStyle = NOTE_CATEGORY_COLORS[note.category] ?? { bg: "rgba(100,116,139,0.12)", text: "#94a3b8" };
+  const isEditing = editingId === note.id;
+
+  return (
+    <div
+      className="rounded-2xl p-4 transition-all"
+      style={{
+        background: note.pinned ? "oklch(0.13 0.015 255)" : "oklch(0.11 0.010 255)",
+        border: note.pinned ? "1px solid rgba(201,123,42,0.25)" : "1px solid oklch(0.18 0.010 255)",
+      }}
+    >
+      {/* Header */}
+      <div className="flex items-start justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span
+            className="text-xs font-semibold px-2 py-0.5 rounded-full capitalize"
+            style={{ background: catStyle.bg, color: catStyle.text, border: `1px solid ${catStyle.text}30` }}
+          >
+            {note.category}
+          </span>
+          {note.pinned && (
+            <span className="text-xs" style={{ color: "#C97B2A" }}>★ Fixada</span>
+          )}
+        </div>
+        <div className="flex items-center gap-1 flex-shrink-0">
+          <button
+            onClick={() => onTogglePin(note.id, !note.pinned)}
+            className="p-1.5 rounded-lg transition-all"
+            style={{ color: note.pinned ? "#C97B2A" : "oklch(0.35 0.008 255)" }}
+            title={note.pinned ? "Desafixar" : "Fixar"}
+          >
+            {note.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+          </button>
+          <button
+            onClick={() => { setEditingId(note.id); setEditContent(note.content); }}
+            className="p-1.5 rounded-lg transition-all"
+            style={{ color: "oklch(0.35 0.008 255)" }}
+            title="Editar"
+          >
+            <Edit3 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            onClick={() => onDelete(note.id)}
+            className="p-1.5 rounded-lg transition-all"
+            style={{ color: "oklch(0.35 0.008 255)" }}
+            title="Excluir"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Content */}
+      {isEditing ? (
+        <div>
+          <textarea
+            value={editContent}
+            onChange={e => setEditContent(e.target.value)}
+            rows={3}
+            className="w-full rounded-xl px-3 py-2.5 text-sm outline-none resize-none mb-2"
+            style={{ background: "oklch(0.09 0.010 255)", border: "1px solid oklch(0.22 0.010 255)", color: "#e2e8f0" }}
+            autoFocus
+          />
+          <div className="flex gap-2">
+            <button
+              onClick={() => onUpdate(note.id, editContent)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+              style={{ background: "rgba(34,197,94,0.12)", color: "#22C55E", border: "1px solid rgba(34,197,94,0.25)" }}
+            >
+              <Check className="h-3 w-3" /> Salvar
+            </button>
+            <button
+              onClick={() => setEditingId(null)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+              style={{ background: "rgba(255,255,255,0.04)", color: "oklch(0.45 0.008 255)", border: "1px solid oklch(0.18 0.010 255)" }}
+            >
+              <X className="h-3 w-3" /> Cancelar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p className="text-sm leading-relaxed whitespace-pre-wrap" style={{ color: "#94a3b8" }}>{note.content}</p>
+      )}
+
+      {/* Footer */}
+      <div className="flex items-center justify-between mt-3 pt-3" style={{ borderTop: "1px solid oklch(0.16 0.010 255)" }}>
+        <span className="text-xs" style={{ color: "oklch(0.35 0.008 255)" }}>{note.authorName}</span>
+        <span className="text-xs" style={{ color: "oklch(0.30 0.008 255)" }}>
+          {new Date(note.createdAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+type TabId = "overview" | "tracks" | "speakers" | "companies" | "news" | "notes";
+
+const NOTE_CATEGORIES = ["geral", "estratégia", "parceria", "lead", "concorrência", "produto", "logística"];
+
+const NOTE_CATEGORY_COLORS: Record<string, { bg: string; text: string }> = {
+  geral:         { bg: "rgba(100,116,139,0.12)", text: "#94a3b8" },
+  estratégia:    { bg: "rgba(230,57,70,0.12)",   text: "#E63946" },
+  parceria:      { bg: "rgba(59,130,246,0.12)",  text: "#3B82F6" },
+  lead:          { bg: "rgba(34,197,94,0.10)",   text: "#22C55E" },
+  concorrência:  { bg: "rgba(239,68,68,0.10)",   text: "#EF4444" },
+  produto:       { bg: "rgba(139,92,246,0.12)",  text: "#8B5CF6" },
+  logística:     { bg: "rgba(201,123,42,0.12)",  text: "#C97B2A" },
+};
 
 export default function FebrabanTechPage() {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
+
+  // Notes state
+  const { data: notes = [], refetch: refetchNotes } = trpc.fairNotes.list.useQuery();
+  const createNote = trpc.fairNotes.create.useMutation({ onSuccess: () => { refetchNotes(); setNewNoteContent(""); setNewNoteCategory("geral"); toast.success("Anotação salva!"); }, onError: () => toast.error("Erro ao salvar") });
+  const updateNote = trpc.fairNotes.update.useMutation({ onSuccess: () => { refetchNotes(); setEditingId(null); toast.success("Atualizado!"); } });
+  const deleteNote = trpc.fairNotes.delete.useMutation({ onSuccess: () => { refetchNotes(); toast.success("Removido!"); } });
+  const togglePin  = trpc.fairNotes.togglePin.useMutation({ onSuccess: () => refetchNotes() });
+
+  const [newNoteContent, setNewNoteContent] = useState("");
+  const [newNoteCategory, setNewNoteCategory] = useState("geral");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editContent, setEditContent] = useState("");
+  const [noteSearch, setNoteSearch] = useState("");
+  const [noteCatFilter, setNoteCatFilter] = useState("all");
   const [relevanceFilter, setRelevanceFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -300,7 +444,16 @@ export default function FebrabanTechPage() {
     { id: "speakers", label: "Speakers", count: SPEAKERS.length },
     { id: "companies", label: "Empresas", count: COMPANIES.length },
     { id: "news", label: "Notícias", count: NEWS.length },
+    { id: "notes", label: "Anotações", count: notes.length },
   ];
+
+  const filteredNotes = notes.filter((n: any) => {
+    if (noteCatFilter !== "all" && n.category !== noteCatFilter) return false;
+    if (noteSearch && !n.content.toLowerCase().includes(noteSearch.toLowerCase())) return false;
+    return true;
+  });
+  const pinnedNotes = filteredNotes.filter((n: any) => n.pinned);
+  const unpinnedNotes = filteredNotes.filter((n: any) => !n.pinned);
 
   const filteredTracks = TRACKS.filter(t => {
     if (relevanceFilter !== "all" && t.relevance !== relevanceFilter) return false;
@@ -649,6 +802,132 @@ export default function FebrabanTechPage() {
           ))}
           {filteredCompanies.length === 0 && (
             <div className="col-span-2 text-center py-12" style={{ color: "#475569" }}>Nenhuma empresa encontrada.</div>
+          )}
+        </div>
+      )}
+
+      {/* ── NOTES TAB ── */}
+      {activeTab === "notes" && (
+        <div className="space-y-5">
+          {/* New Note Form */}
+          <div
+            className="rounded-2xl p-5"
+            style={{ background: "oklch(0.11 0.010 255)", border: "1px solid oklch(0.18 0.010 255)" }}
+          >
+            <div className="flex items-center gap-2 mb-3">
+              <StickyNote className="h-4 w-4" style={{ color: "#E63946" }} />
+              <span className="text-sm font-semibold" style={{ color: "#e2e8f0" }}>Nova Anotação</span>
+            </div>
+            <textarea
+              value={newNoteContent}
+              onChange={e => setNewNoteContent(e.target.value)}
+              placeholder="Escreva sua anotação sobre a feira, leads, estratégia, parceiros..."
+              rows={3}
+              className="w-full rounded-xl px-4 py-3 text-sm outline-none resize-none mb-3"
+              style={{ background: "oklch(0.09 0.010 255)", border: "1px solid oklch(0.20 0.010 255)", color: "#e2e8f0" }}
+            />
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex gap-2 flex-wrap">
+                {NOTE_CATEGORIES.map(cat => {
+                  const style = NOTE_CATEGORY_COLORS[cat] ?? { bg: "rgba(100,116,139,0.12)", text: "#94a3b8" };
+                  return (
+                    <button
+                      key={cat}
+                      onClick={() => setNewNoteCategory(cat)}
+                      className="px-2.5 py-1 rounded-full text-xs font-medium capitalize transition-all"
+                      style={newNoteCategory === cat
+                        ? { background: style.bg, color: style.text, border: `1px solid ${style.text}40` }
+                        : { background: "oklch(0.09 0.010 255)", color: "oklch(0.40 0.008 255)", border: "1px solid oklch(0.18 0.010 255)" }
+                      }
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                onClick={() => { if (newNoteContent.trim()) createNote.mutate({ content: newNoteContent.trim(), category: newNoteCategory }); }}
+                disabled={!newNoteContent.trim() || createNote.isPending}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all"
+                style={{ background: newNoteContent.trim() ? "rgba(230,57,70,0.15)" : "rgba(255,255,255,0.03)", color: newNoteContent.trim() ? "#E63946" : "oklch(0.35 0.008 255)", border: `1px solid ${newNoteContent.trim() ? "rgba(230,57,70,0.3)" : "oklch(0.18 0.010 255)"}` }}
+              >
+                <Plus className="h-3.5 w-3.5" /> Salvar
+              </button>
+            </div>
+          </div>
+
+          {/* Search + Filter */}
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4" style={{ color: "#475569" }} />
+              <input
+                type="text"
+                placeholder="Buscar anotações..."
+                value={noteSearch}
+                onChange={e => setNoteSearch(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 rounded-xl text-sm outline-none"
+                style={{ background: "rgba(15,18,40,0.9)", border: "1px solid rgba(255,255,255,0.08)", color: "#e2e8f0" }}
+              />
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              <button
+                onClick={() => setNoteCatFilter("all")}
+                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+                style={noteCatFilter === "all" ? { background: "rgba(230,57,70,0.15)", color: "#E63946", border: "1px solid rgba(230,57,70,0.3)" } : { background: "rgba(15,18,40,0.8)", border: "1px solid rgba(255,255,255,0.07)", color: "#475569" }}
+              >Todas</button>
+              {NOTE_CATEGORIES.map(cat => {
+                const s = NOTE_CATEGORY_COLORS[cat] ?? { bg: "rgba(100,116,139,0.12)", text: "#94a3b8" };
+                return (
+                  <button key={cat} onClick={() => setNoteCatFilter(cat)} className="px-3 py-1.5 rounded-full text-xs font-medium capitalize transition-all"
+                    style={noteCatFilter === cat ? { background: s.bg, color: s.text, border: `1px solid ${s.text}40` } : { background: "rgba(15,18,40,0.8)", border: "1px solid rgba(255,255,255,0.07)", color: "#475569" }}
+                  >{cat}</button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Pinned Notes */}
+          {pinnedNotes.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold mb-3 flex items-center gap-1.5" style={{ color: "#C97B2A" }}>
+                <Pin className="h-3.5 w-3.5" /> Fixadas ({pinnedNotes.length})
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {pinnedNotes.map((note: any) => (
+                  <NoteCard key={note.id} note={note} editingId={editingId} editContent={editContent}
+                    setEditingId={setEditingId} setEditContent={setEditContent}
+                    onUpdate={(id, content) => updateNote.mutate({ id, content })}
+                    onDelete={(id) => deleteNote.mutate({ id })}
+                    onTogglePin={(id, pinned) => togglePin.mutate({ id, pinned })}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Regular Notes */}
+          {unpinnedNotes.length > 0 ? (
+            <div>
+              {pinnedNotes.length > 0 && (
+                <p className="text-xs font-semibold mb-3" style={{ color: "oklch(0.40 0.008 255)" }}>Todas as anotações</p>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {unpinnedNotes.map((note: any) => (
+                  <NoteCard key={note.id} note={note} editingId={editingId} editContent={editContent}
+                    setEditingId={setEditingId} setEditContent={setEditContent}
+                    onUpdate={(id, content) => updateNote.mutate({ id, content })}
+                    onDelete={(id) => deleteNote.mutate({ id })}
+                    onTogglePin={(id, pinned) => togglePin.mutate({ id, pinned })}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : filteredNotes.length === 0 && (
+            <div className="text-center py-16" style={{ color: "#475569" }}>
+              <StickyNote className="h-10 w-10 mx-auto mb-3 opacity-20" />
+              <p className="text-sm">Nenhuma anotação ainda.</p>
+              <p className="text-xs mt-1 opacity-60">Use o formulário acima para registrar insights, leads e estratégias.</p>
+            </div>
           )}
         </div>
       )}

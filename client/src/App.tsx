@@ -10,6 +10,7 @@ import CalendarPage from "./pages/CalendarPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import ActivityPage from "./pages/ActivityPage";
 import FebrabanTechPage from "./pages/FebrabanTechPage";
+import KanbanPage from "./pages/KanbanPage";
 
 function Router() {
   return (
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/analytics" component={AnalyticsPage} />
       <Route path="/atividade" component={ActivityPage} />
       <Route path="/febrabantech" component={FebrabanTechPage} />
+      <Route path="/kanban" component={KanbanPage} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

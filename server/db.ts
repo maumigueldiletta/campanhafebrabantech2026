@@ -1,6 +1,6 @@
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, asc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, actions, actionComments, activityLog, campaignGoals, InsertAction, InsertActionComment, InsertCampaignGoal } from "../drizzle/schema";
+import { InsertUser, users, actions, actionComments, activityLog, campaignGoals, fairNotes, InsertAction, InsertActionComment, InsertCampaignGoal, InsertFairNote } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -177,4 +177,35 @@ export async function updateGoal(key: string, current: number) {
   const db = await getDb();
   if (!db) throw new Error("DB not available");
   await db.update(campaignGoals).set({ current }).where(eq(campaignGoals.key, key));
+}
+
+// Fair Notes
+export async function getAllFairNotes() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(fairNotes).orderBy(desc(fairNotes.pinned), desc(fairNotes.createdAt));
+}
+
+export async function createFairNote(data: Omit<InsertFairNote, "id" | "createdAt" | "updatedAt">) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.insert(fairNotes).values(data);
+}
+
+export async function updateFairNote(id: number, content: string) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.update(fairNotes).set({ content }).where(eq(fairNotes.id, id));
+}
+
+export async function deleteFairNote(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.delete(fairNotes).where(eq(fairNotes.id, id));
+}
+
+export async function toggleFairNotePin(id: number, pinned: boolean) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.update(fairNotes).set({ pinned }).where(eq(fairNotes.id, id));
 }

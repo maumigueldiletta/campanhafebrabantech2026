@@ -15,6 +15,11 @@ import {
   logActivity,
   getAllGoals,
   updateGoal,
+  getAllFairNotes,
+  createFairNote,
+  updateFairNote,
+  deleteFairNote,
+  toggleFairNotePin,
 } from "./db";
 
 const actionStatusEnum = z.enum(["pending", "in_progress", "done", "blocked", "cancelled"]);
@@ -184,6 +189,46 @@ export const appRouter = router({
       await logActivity({ actorName: "Sistema", eventType: "seed_completed", description: "Dados iniciais do calendário FebrabanTech 2026 carregados" });
       return { seeded: true, count: seedData.length };
     }),
+  }),
+  fairNotes: router({
+    list: publicProcedure.query(async () => getAllFairNotes()),
+
+    create: publicProcedure
+      .input(z.object({
+        content: z.string().min(1),
+        category: z.string().optional(),
+        authorName: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        await createFairNote({
+          content: input.content,
+          category: input.category ?? "geral",
+          authorName: input.authorName ?? ctx.user?.name ?? "Você",
+          pinned: false,
+        });
+        return { success: true };
+      }),
+
+    update: publicProcedure
+      .input(z.object({ id: z.number(), content: z.string().min(1) }))
+      .mutation(async ({ input }) => {
+        await updateFairNote(input.id, input.content);
+        return { success: true };
+      }),
+
+    delete: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteFairNote(input.id);
+        return { success: true };
+      }),
+
+    togglePin: publicProcedure
+      .input(z.object({ id: z.number(), pinned: z.boolean() }))
+      .mutation(async ({ input }) => {
+        await toggleFairNotePin(input.id, input.pinned);
+        return { success: true };
+      }),
   }),
 });
 

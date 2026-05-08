@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, ListChecks, Calendar, BarChart3, Activity, ChevronRight, Zap, Star } from "lucide-react";
+import { LayoutDashboard, ListChecks, Calendar, BarChart3, Activity, ChevronRight, Zap, Star, Kanban } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LOGO_COREFLOW = "/manus-storage/logo-coreflow_4426de0a.png";
@@ -19,6 +19,7 @@ const navItems: NavItem[] = [
   { href: "/calendario", label: "Calendário", icon: Calendar, description: "Timeline visual" },
   { href: "/analytics", label: "Analytics", icon: BarChart3, description: "Métricas" },
   { href: "/atividade", label: "Atividade", icon: Activity, description: "Histórico" },
+  { href: "/kanban", label: "Kanban", icon: Kanban, description: "Quadro visual" },
   { href: "/febrabantech", label: "FebrabanTech 2026", icon: Star, description: "Feira", highlight: true },
 ];
 
