@@ -86,12 +86,12 @@ export default function CalendarView() {
 
           <div className="flex-1">
             <label className="block text-sm font-semibold text-gray-300 mb-2">Mês</label>
-            <Select value={selectedMonth || ""} onValueChange={(value) => setSelectedMonth(value || null)}>
+            <Select value={selectedMonth || "all"} onValueChange={(value) => setSelectedMonth(value === "all" ? null : value)}>
               <SelectTrigger className="bg-gray-900 border-gray-700 text-white">
                 <SelectValue placeholder="Todos os meses" />
               </SelectTrigger>
               <SelectContent className="bg-gray-900 border-gray-700">
-                <SelectItem value="">Todos os meses</SelectItem>
+                <SelectItem value="all">Todos os meses</SelectItem>
                 {months.map((month) => (
                   <SelectItem key={month} value={month}>
                     {month}
@@ -103,12 +103,12 @@ export default function CalendarView() {
 
           <div className="flex-1">
             <label className="block text-sm font-semibold text-gray-300 mb-2">Canal</label>
-            <Select value={selectedChannel || ""} onValueChange={(value) => setSelectedChannel(value || null)}>
+            <Select value={selectedChannel || "all"} onValueChange={(value) => setSelectedChannel(value === "all" ? null : value)}>
               <SelectTrigger className="bg-gray-900 border-gray-700 text-white">
                 <SelectValue placeholder="Todos os canais" />
               </SelectTrigger>
               <SelectContent className="bg-gray-900 border-gray-700 max-h-48">
-                <SelectItem value="">Todos os canais</SelectItem>
+                <SelectItem value="all">Todos os canais</SelectItem>
                 {channels.map((channel) => (
                   <SelectItem key={channel} value={channel}>
                     {channel}
