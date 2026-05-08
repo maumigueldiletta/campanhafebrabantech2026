@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Plus, Search, Pencil, Trash2, MessageSquare, ChevronDown, ChevronUp, CheckCircle2, Circle, Loader2, Ban, XCircle } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, MessageSquare, ChevronDown, ChevronUp, CheckCircle2, Circle, Loader2, Ban, XCircle, PlayCircle } from "lucide-react";
 import type { Action } from "@shared/types";
 
 const MONTHS = ["all", "Maio", "Junho", "Julho", "Agosto", "Setembro"];
@@ -35,7 +35,7 @@ const STATUS_CYCLE: Record<string, string> = {
 
 const STATUS_ICONS: Record<string, React.ReactNode> = {
   pending:     <Circle className="h-4 w-4" />,
-  in_progress: <Loader2 className="h-4 w-4 animate-spin" />,
+  in_progress: <PlayCircle className="h-4 w-4" />,
   done:        <CheckCircle2 className="h-4 w-4" />,
   blocked:     <Ban className="h-4 w-4" />,
   cancelled:   <XCircle className="h-4 w-4" />,
@@ -49,7 +49,7 @@ const STATUS_ICON_COLORS: Record<string, string> = {
   cancelled:   "oklch(0.50 0.008 255)",
 };
 
-function ActionCard({ action, onEdit, onDelete, onStatusChange }: { action: Action; onEdit: (a: Action) => void; onDelete: (id: number) => void; onStatusChange: (id: number, status: string) => void }) {
+function ActionCard({ action, onEdit, onDelete, onStatusChange, isUpdatingStatus }: { action: Action; onEdit: (a: Action) => void; onDelete: (id: number) => void; onStatusChange: (id: number, status: string) => void; isUpdatingStatus?: boolean }) {
   const [showComments, setShowComments] = useState(false);
   const [newComment, setNewComment] = useState("");
   const { data: comments = [] } = trpc.actions.getComments.useQuery({ actionId: action.id }, { enabled: showComments });
@@ -70,16 +70,20 @@ function ActionCard({ action, onEdit, onDelete, onStatusChange }: { action: Acti
             <div className="flex items-center gap-1 flex-shrink-0">
               {/* Quick Status Button */}
               <button
-                title={`Avançar status: ${STATUS_LABELS[action.status]} → ${STATUS_LABELS[STATUS_CYCLE[action.status] ?? 'pending']}`}
-                onClick={() => onStatusChange(action.id, action.status)}
-                className="h-7 w-7 rounded-lg flex items-center justify-center transition-all hover:scale-110"
+                title={isUpdatingStatus ? "Atualizando..." : `Avançar status: ${STATUS_LABELS[action.status]} → ${STATUS_LABELS[STATUS_CYCLE[action.status] ?? 'pending']}`}
+                onClick={() => !isUpdatingStatus && onStatusChange(action.id, action.status)}
+                disabled={isUpdatingStatus}
+                className="h-7 w-7 rounded-lg flex items-center justify-center transition-all hover:scale-110 disabled:opacity-60 disabled:cursor-not-allowed"
                 style={{
                   background: `${STATUS_ICON_COLORS[action.status]}18`,
                   border: `1px solid ${STATUS_ICON_COLORS[action.status]}35`,
                   color: STATUS_ICON_COLORS[action.status],
                 }}
               >
-                {STATUS_ICONS[action.status]}
+                {isUpdatingStatus
+                  ? <Loader2 className="h-4 w-4 animate-spin" />
+                  : STATUS_ICONS[action.status]
+                }
               </button>
               <Button variant="ghost" size="icon" className="h-7 w-7" style={{ color: "oklch(0.40 0.008 255)" }} onClick={() => onEdit(action)}>
                 <Pencil className="h-3.5 w-3.5" />
@@ -312,13 +316,23 @@ export default function ActionsPage() {
     utils.actions.list.invalidate();
   };
 
+  const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null);
+
   const quickStatusMutation = trpc.quickStatus.update.useMutation({
-    onSuccess: () => { utils.actions.list.invalidate(); toast.success("Status atualizado!"); },
-    onError: () => toast.error("Erro ao atualizar status"),
+    onSuccess: () => {
+      setUpdatingStatusId(null);
+      utils.actions.list.invalidate();
+      toast.success("Status atualizado!");
+    },
+    onError: () => {
+      setUpdatingStatusId(null);
+      toast.error("Erro ao atualizar status");
+    },
   });
 
   const handleQuickStatus = (id: number, currentStatus: string) => {
     const nextStatus = STATUS_CYCLE[currentStatus] ?? "pending";
+    setUpdatingStatusId(id);
     quickStatusMutation.mutate({ id, status: nextStatus as any });
   };
 
@@ -378,7 +392,7 @@ export default function ActionsPage() {
               </div>
               <div className="space-y-3">
                 {monthActions.map(action => (
-                  <ActionCard key={action.id} action={action} onEdit={setEditAction} onDelete={handleDelete} onStatusChange={handleQuickStatus} />
+                  <ActionCard key={action.id} action={action} onEdit={setEditAction} onDelete={handleDelete} onStatusChange={handleQuickStatus} isUpdatingStatus={updatingStatusId === action.id} />
                 ))}
               </div>
             </div>

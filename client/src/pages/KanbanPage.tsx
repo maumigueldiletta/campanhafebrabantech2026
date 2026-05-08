@@ -249,9 +249,21 @@ export default function KanbanPage() {
     setActiveId(null);
     if (!over) return;
 
-    const overId = over.id as string;
+    const overId = over.id;
     const validStatuses: Status[] = ["pending", "in_progress", "done", "blocked", "cancelled"];
-    const targetStatus = validStatuses.includes(overId as Status) ? (overId as Status) : null;
+
+    // Case 1: dropped directly on a column droppable (string status id)
+    let targetStatus: Status | null = null;
+    if (typeof overId === "string" && validStatuses.includes(overId as Status)) {
+      targetStatus = overId as Status;
+    }
+    // Case 2: dropped on another card (numeric id) — find which column that card belongs to
+    else if (typeof overId === "number") {
+      const overAction = actions.find(a => a.id === overId);
+      if (overAction && validStatuses.includes(overAction.status as Status)) {
+        targetStatus = overAction.status as Status;
+      }
+    }
 
     if (targetStatus) {
       const action = actions.find(a => a.id === active.id);
