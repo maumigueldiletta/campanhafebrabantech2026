@@ -1,16 +1,25 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, ListChecks, Calendar, BarChart3, Activity, ChevronRight, Zap } from "lucide-react";
+import { LayoutDashboard, ListChecks, Calendar, BarChart3, Activity, ChevronRight, Zap, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LOGO_COREFLOW = "/manus-storage/logo-coreflow_4426de0a.png";
 const LOGO_LIA = "/manus-storage/logo-lia_70a603fc.png";
 
-const navItems = [
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  description: string;
+  highlight?: boolean;
+}
+
+const navItems: NavItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, description: "Visão geral" },
   { href: "/acoes", label: "Ações", icon: ListChecks, description: "Gestão de tarefas" },
   { href: "/calendario", label: "Calendário", icon: Calendar, description: "Timeline visual" },
   { href: "/analytics", label: "Analytics", icon: BarChart3, description: "Métricas" },
   { href: "/atividade", label: "Atividade", icon: Activity, description: "Histórico" },
+  { href: "/febrabantech", label: "FebrabanTech 2026", icon: Star, description: "Feira", highlight: true },
 ];
 
 interface AppLayoutProps {
@@ -78,18 +87,20 @@ export default function AppLayout({ children, title, subtitle }: AppLayoutProps)
           {navItems.map((item) => {
             const isActive = location === item.href;
             const Icon = item.icon;
+            const isHighlight = item.highlight;
             return (
               <Link key={item.href} href={item.href}>
                 <div
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all cursor-pointer group",
-                    isActive
-                      ? "text-foreground"
-                      : "hover:bg-sidebar-accent"
+                    isActive ? "text-foreground" : "hover:bg-sidebar-accent"
                   )}
                   style={isActive ? {
-                    background: "oklch(0.55 0.19 25 / 0.12)",
-                    border: "1px solid oklch(0.55 0.19 25 / 0.20)",
+                    background: isHighlight ? "oklch(0.55 0.19 25 / 0.18)" : "oklch(0.55 0.19 25 / 0.12)",
+                    border: "1px solid oklch(0.55 0.19 25 / 0.25)",
+                  } : isHighlight ? {
+                    background: "oklch(0.55 0.19 25 / 0.06)",
+                    border: "1px solid oklch(0.55 0.19 25 / 0.14)",
                   } : {
                     border: "1px solid transparent",
                   }}
@@ -97,13 +108,13 @@ export default function AppLayout({ children, title, subtitle }: AppLayoutProps)
                   <Icon
                     className={cn(
                       "h-4 w-4 flex-shrink-0 transition-colors",
-                      isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
+                      isActive || isHighlight ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
                     )}
                   />
                   <span
                     className={cn(
-                      "flex-1 font-medium",
-                      isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
+                      "flex-1 font-medium text-xs",
+                      isActive ? "text-foreground" : isHighlight ? "text-primary/80" : "text-muted-foreground group-hover:text-foreground"
                     )}
                   >
                     {item.label}

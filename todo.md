@@ -23,3 +23,8 @@
 - [x] Redesign do AppLayout: sidebar elegante, tipografia refinada
 - [x] Redesign do Dashboard: cards premium, gráficos com cores suaves
 - [x] Ajustar todas as páginas para nova identidade visual (Ações, Calendário, Analytics, Atividade)
+- [x] Filtros avançados no Calendário (responsável, status, data de vencimento)
+- [x] Corrigir hover branco nos gráficos (Dashboard e Analytics)
+- [x] Redesign dos gráficos pizza (elegante, sem borda branca, com gradiente)
+- [x] Logos CoreFlow e LIA em destaque no cabeçalho do Dashboard
+- [x] Nova aba FebrabanTech 2026 com notícias, trilhas, speakers e parceiros

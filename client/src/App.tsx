@@ -9,6 +9,7 @@ import ActionsPage from "./pages/ActionsPage";
 import CalendarPage from "./pages/CalendarPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import ActivityPage from "./pages/ActivityPage";
+import FebrabanTechPage from "./pages/FebrabanTechPage";
 
 function Router() {
   return (
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/calendario" component={CalendarPage} />
       <Route path="/analytics" component={AnalyticsPage} />
       <Route path="/atividade" component={ActivityPage} />
+      <Route path="/febrabantech" component={FebrabanTechPage} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

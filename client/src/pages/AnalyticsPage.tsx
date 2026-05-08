@@ -1,32 +1,102 @@
 import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
-import { Card } from "@/components/ui/card";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend, RadarChart, Radar, PolarGrid, PolarAngleAxis,
-  LineChart, Line, AreaChart, Area
+  PieChart, Pie, Cell, Legend, AreaChart, Area
 } from "recharts";
 
 const MONTHS = ["Maio", "Junho", "Julho", "Agosto", "Setembro"];
 const CHANNELS = ["Email Marketing", "LinkedIn (Orgânico)", "LinkedIn Ads (Pago)", "Website / Landing Page", "Parcerias / Outbound", "Outbound / SDR", "Webinar / Evento Online", "Evento / Feira", "CRM (Pipedrive/Outro)", "Vendas / Reuniões"];
 
 const STATUS_COLORS: Record<string, string> = {
-  pending: "oklch(0.68 0.14 55)", in_progress: "oklch(0.60 0.14 220)", done: "oklch(0.65 0.14 155)", blocked: "oklch(0.58 0.18 25)", cancelled: "oklch(0.38 0.005 255)",
+  pending: "#C97B2A",
+  in_progress: "#3B82F6",
+  done: "#22C55E",
+  blocked: "#EF4444",
+  cancelled: "#6B7280",
 };
 const PRIORITY_COLORS: Record<string, string> = {
-  low: "oklch(0.40 0.005 255)", medium: "oklch(0.60 0.14 220)", high: "oklch(0.68 0.14 55)", critical: "oklch(0.58 0.18 25)",
+  low: "#6B7280",
+  medium: "#3B82F6",
+  high: "#C97B2A",
+  critical: "#EF4444",
 };
 
-const TOOLTIP_STYLE = {
-  contentStyle: {
-    background: "oklch(0.13 0.012 255)",
-    border: "1px solid oklch(0.22 0.010 255)",
-    borderRadius: "10px",
-    color: "oklch(0.88 0.008 255)",
-    fontSize: "12px",
-    boxShadow: "0 8px 32px oklch(0 0 0 / 0.4)",
-  },
-  labelStyle: { color: "oklch(0.55 0.008 255)", marginBottom: "4px" },
+// Custom tooltip that is always dark — no white background ever
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div style={{
+      background: "rgba(10,12,28,0.97)",
+      border: "1px solid rgba(255,255,255,0.08)",
+      borderRadius: "10px",
+      padding: "10px 14px",
+      boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
+      color: "#e2e8f0",
+      fontSize: "12px",
+      minWidth: "120px",
+    }}>
+      {label && <p style={{ color: "#94a3b8", marginBottom: "6px", fontWeight: 600 }}>{label}</p>}
+      {payload.map((p: any, i: number) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "2px" }}>
+          <span style={{ width: 8, height: 8, borderRadius: "50%", background: p.color || p.fill, display: "inline-block", flexShrink: 0 }} />
+          <span style={{ color: "#94a3b8" }}>{p.name}:</span>
+          <span style={{ color: "#f1f5f9", fontWeight: 600 }}>{p.value}{p.unit || ""}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const CustomPieTooltip = ({ active, payload }: any) => {
+  if (!active || !payload || !payload.length) return null;
+  const d = payload[0];
+  return (
+    <div style={{
+      background: "rgba(10,12,28,0.97)",
+      border: "1px solid rgba(255,255,255,0.08)",
+      borderRadius: "10px",
+      padding: "10px 14px",
+      boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
+      color: "#e2e8f0",
+      fontSize: "12px",
+    }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <span style={{ width: 10, height: 10, borderRadius: "50%", background: d.payload.color, display: "inline-block" }} />
+        <span style={{ color: "#94a3b8" }}>{d.name}:</span>
+        <span style={{ color: "#f1f5f9", fontWeight: 700 }}>{d.value}</span>
+      </div>
+    </div>
+  );
+};
+
+// Custom label for pie charts
+const renderCustomLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
+  if (percent < 0.05) return null;
+  const RADIAN = Math.PI / 180;
+  const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+  const x = cx + radius * Math.cos(-midAngle * RADIAN);
+  const y = cy + radius * Math.sin(-midAngle * RADIAN);
+  return (
+    <text x={x} y={y} fill="rgba(255,255,255,0.85)" textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={700}>
+      {`${(percent * 100).toFixed(0)}%`}
+    </text>
+  );
+};
+
+// Custom legend
+const renderLegend = (props: any) => {
+  const { payload } = props;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px", justifyContent: "center", marginTop: "8px" }}>
+      {payload.map((entry: any, i: number) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+          <span style={{ width: 8, height: 8, borderRadius: "50%", background: entry.color, display: "inline-block", flexShrink: 0 }} />
+          <span style={{ color: "#94a3b8", fontSize: "11px" }}>{entry.value}</span>
+        </div>
+      ))}
+    </div>
+  );
 };
 
 export default function AnalyticsPage() {
@@ -39,7 +109,6 @@ export default function AnalyticsPage() {
   const blocked = actions.filter(a => a.status === "blocked").length;
   const overallProgress = total > 0 ? Math.round((done / total) * 100) : 0;
 
-  // By month
   const byMonth = MONTHS.map(month => {
     const ma = actions.filter(a => a.month === month);
     return {
@@ -53,15 +122,13 @@ export default function AnalyticsPage() {
     };
   });
 
-  // By channel
   const byChannel = CHANNELS.map(ch => ({
-    channel: ch.length > 20 ? ch.substring(0, 20) + "..." : ch,
+    channel: ch.length > 22 ? ch.substring(0, 22) + "…" : ch,
     fullChannel: ch,
     count: actions.filter(a => a.channel === ch).length,
     done: actions.filter(a => a.channel === ch && a.status === "done").length,
   })).filter(c => c.count > 0).sort((a, b) => b.count - a.count);
 
-  // Status distribution
   const statusData = [
     { name: "Pendente", value: pending, color: STATUS_COLORS.pending },
     { name: "Em Progresso", value: inProgress, color: STATUS_COLORS.in_progress },
@@ -69,7 +136,6 @@ export default function AnalyticsPage() {
     { name: "Bloqueado", value: blocked, color: STATUS_COLORS.blocked },
   ].filter(s => s.value > 0);
 
-  // Priority distribution
   const priorityData = [
     { name: "Crítica", value: actions.filter(a => a.priority === "critical").length, color: PRIORITY_COLORS.critical },
     { name: "Alta", value: actions.filter(a => a.priority === "high").length, color: PRIORITY_COLORS.high },
@@ -77,101 +143,152 @@ export default function AnalyticsPage() {
     { name: "Baixa", value: actions.filter(a => a.priority === "low").length, color: PRIORITY_COLORS.low },
   ].filter(p => p.value > 0);
 
-  // Assignee distribution
   const assignees: Record<string, number> = {};
   actions.forEach(a => { const k = a.assignee ?? "Não atribuído"; assignees[k] = (assignees[k] ?? 0) + 1; });
   const assigneeData = Object.entries(assignees).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
 
-  // Radar: channel coverage
-  const radarData = MONTHS.map(month => {
-    const ma = actions.filter(a => a.month === month);
-    return {
-      month: month.substring(0, 3),
-      email: ma.filter(a => a.channel.includes("Email")).length,
-      linkedin: ma.filter(a => a.channel.includes("LinkedIn")).length,
-      evento: ma.filter(a => a.channel.includes("Evento") || a.channel.includes("Webinar")).length,
-      vendas: ma.filter(a => a.channel.includes("Vendas") || a.channel.includes("SDR") || a.channel.includes("Parcerias")).length,
-    };
-  });
+  const cardStyle: React.CSSProperties = {
+    background: "rgba(15,18,40,0.85)",
+    border: "1px solid rgba(255,255,255,0.06)",
+    borderRadius: "16px",
+    padding: "24px",
+    backdropFilter: "blur(8px)",
+  };
 
   return (
     <AppLayout title="Analytics" subtitle="Análise detalhada da campanha FebrabanTech 2026">
       {/* Summary Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
         {[
-          { label: "Total", value: total, color: "oklch(0.88 0.008 255)" },
-          { label: "Conclu\u00eddas", value: done, color: "oklch(0.68 0.14 155)" },
-          { label: "Em Progresso", value: inProgress, color: "oklch(0.65 0.14 220)" },
-          { label: "Pendentes", value: pending, color: "oklch(0.72 0.12 55)" },
-          { label: "Progresso", value: `${overallProgress}%`, color: "oklch(0.65 0.16 25)" },
+          { label: "Total", value: total, color: "#e2e8f0" },
+          { label: "Concluídas", value: done, color: "#22C55E" },
+          { label: "Em Progresso", value: inProgress, color: "#3B82F6" },
+          { label: "Pendentes", value: pending, color: "#C97B2A" },
+          { label: "Progresso", value: `${overallProgress}%`, color: "#E63946" },
         ].map(stat => (
-          <div key={stat.label} className="p-4 rounded-2xl text-center" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
+          <div key={stat.label} style={{ ...cardStyle, textAlign: "center", padding: "16px" }}>
             <p className="text-3xl font-black" style={{ color: stat.color }}>{stat.value}</p>
-            <p className="text-xs mt-1" style={{ color: "oklch(0.45 0.008 255)" }}>{stat.label}</p>
+            <p className="text-xs mt-1" style={{ color: "#64748b" }}>{stat.label}</p>
           </div>
         ))}
       </div>
 
-      {/* Row 1: By Month + Status Pie */}
+      {/* Row 1: Progress by Month + Status Pie */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <div className="lg:col-span-2 p-6 rounded-2xl" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
-          <h3 className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>Progresso por Mês (%)</h3>
+        <div className="lg:col-span-2" style={cardStyle}>
+          <h3 className="text-sm font-semibold mb-5" style={{ color: "#94a3b8" }}>Progresso por Mês (%)</h3>
           <ResponsiveContainer width="100%" height={240}>
             <AreaChart data={byMonth}>
               <defs>
                 <linearGradient id="progressGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="oklch(0.53 0.22 27)" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="oklch(0.53 0.22 27)" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#E63946" stopOpacity={0.25} />
+                  <stop offset="95%" stopColor="#E63946" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.22 0.015 265)" />
-              <XAxis dataKey="month" tick={{ fill: "oklch(0.65 0.01 265)", fontSize: 12 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: "oklch(0.65 0.01 265)", fontSize: 12 }} axisLine={false} tickLine={false} unit="%" domain={[0, 100]} />
-              <Tooltip {...TOOLTIP_STYLE} formatter={(v) => [`${v}%`, "Progresso"]} />
-              <Area type="monotone" dataKey="progress" stroke="oklch(0.53 0.22 27)" fill="url(#progressGrad)" strokeWidth={2} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+              <XAxis dataKey="month" tick={{ fill: "#64748b", fontSize: 12 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: "#64748b", fontSize: 12 }} axisLine={false} tickLine={false} unit="%" domain={[0, 100]} />
+              <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'rgba(255,255,255,0.08)', strokeWidth: 1, fill: 'transparent' }} />
+              <Area type="monotone" dataKey="progress" name="Progresso" stroke="#E63946" fill="url(#progressGrad)" strokeWidth={2.5} dot={{ fill: "#E63946", r: 4, strokeWidth: 0 }} activeDot={{ r: 6, fill: "#E63946", strokeWidth: 0 }} unit="%" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
 
-        <div className="p-6 rounded-2xl" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
-          <h3 className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>Status</h3>
-          <ResponsiveContainer width="100%" height={240}>
+        {/* Status Pie — elegant donut */}
+        <div style={cardStyle}>
+          <h3 className="text-sm font-semibold mb-4" style={{ color: "#94a3b8" }}>Distribuição de Status</h3>
+          <ResponsiveContainer width="100%" height={200}>
             <PieChart>
-              <Pie data={statusData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
-                {statusData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+              <defs>
+                <filter id="pieShadow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="rgba(0,0,0,0.5)" />
+                </filter>
+              </defs>
+              <Pie
+                data={statusData}
+                cx="50%"
+                cy="50%"
+                innerRadius={52}
+                outerRadius={78}
+                paddingAngle={4}
+                dataKey="value"
+                labelLine={false}
+                label={renderCustomLabel}
+                stroke="none"
+              >
+                {statusData.map((entry, i) => (
+                  <Cell key={i} fill={entry.color} opacity={0.92} />
+                ))}
               </Pie>
-              <Tooltip {...TOOLTIP_STYLE} />
-              <Legend formatter={(v) => <span style={{ color: "oklch(0.65 0.01 265)", fontSize: "12px" }}>{v}</span>} />
+              <Tooltip content={<CustomPieTooltip />} cursor={false} />
+              <Legend content={renderLegend} />
             </PieChart>
           </ResponsiveContainer>
+          {/* Center label */}
+          <div style={{ textAlign: "center", marginTop: "-8px" }}>
+            <p className="text-xs" style={{ color: "#475569" }}>{total} ações total</p>
+          </div>
         </div>
       </div>
 
-      {/* Row 2: By Channel + Priority */}
+      {/* Row 2: By Channel + Priority Pie */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <div className="lg:col-span-2 p-6 rounded-2xl" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
-          <h3 className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>Ações por Canal</h3>
+        <div className="lg:col-span-2" style={cardStyle}>
+          <h3 className="text-sm font-semibold mb-5" style={{ color: "#94a3b8" }}>Ações por Canal</h3>
           <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={byChannel} layout="vertical" barSize={16}>
-              <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.22 0.015 265)" horizontal={false} />
-              <XAxis type="number" tick={{ fill: "oklch(0.65 0.01 265)", fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis type="category" dataKey="channel" tick={{ fill: "oklch(0.65 0.01 265)", fontSize: 11 }} axisLine={false} tickLine={false} width={140} />
-              <Tooltip {...TOOLTIP_STYLE} />
-              <Bar dataKey="count" name="Total" fill="oklch(0.53 0.22 27)" radius={[0, 4, 4, 0]} />
-              <Bar dataKey="done" name="Concluído" fill="#22C55E" radius={[0, 4, 4, 0]} />
+            <BarChart data={byChannel} layout="vertical" barSize={14} barGap={4}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" horizontal={false} />
+              <XAxis type="number" tick={{ fill: "#64748b", fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis type="category" dataKey="channel" tick={{ fill: "#94a3b8", fontSize: 11 }} axisLine={false} tickLine={false} width={148} />
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
+              <Bar dataKey="count" name="Total" fill="#E63946" radius={[0, 5, 5, 0]} opacity={0.85} />
+              <Bar dataKey="done" name="Concluído" fill="#22C55E" radius={[0, 5, 5, 0]} opacity={0.85} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
-        <div className="p-6 rounded-2xl" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
-          <h3 className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>Prioridade</h3>
-          <ResponsiveContainer width="100%" height={240}>
+        {/* Priority Pie — elegant donut */}
+        <div style={cardStyle}>
+          <h3 className="text-sm font-semibold mb-4" style={{ color: "#94a3b8" }}>Distribuição de Prioridade</h3>
+          <ResponsiveContainer width="100%" height={200}>
             <PieChart>
-              <Pie data={priorityData} cx="50%" cy="50%" outerRadius={80} paddingAngle={3} dataKey="value">
-                {priorityData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+              <defs>
+                <linearGradient id="critGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#EF4444" />
+                  <stop offset="100%" stopColor="#c0303b" />
+                </linearGradient>
+                <linearGradient id="highGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#C97B2A" />
+                  <stop offset="100%" stopColor="#a05e1a" />
+                </linearGradient>
+                <linearGradient id="medGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#3B82F6" />
+                  <stop offset="100%" stopColor="#1d5fc8" />
+                </linearGradient>
+                <linearGradient id="lowGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#6B7280" />
+                  <stop offset="100%" stopColor="#4b5563" />
+                </linearGradient>
+              </defs>
+              <Pie
+                data={priorityData}
+                cx="50%"
+                cy="50%"
+                innerRadius={50}
+                outerRadius={78}
+                paddingAngle={4}
+                dataKey="value"
+                labelLine={false}
+                label={renderCustomLabel}
+                stroke="none"
+              >
+                {priorityData.map((entry, i) => {
+                  const gradIds = ["url(#critGrad)", "url(#highGrad)", "url(#medGrad)", "url(#lowGrad)"];
+                  return <Cell key={i} fill={gradIds[i] ?? entry.color} />;
+                })}
               </Pie>
-              <Tooltip {...TOOLTIP_STYLE} />
-              <Legend formatter={(v) => <span style={{ color: "oklch(0.65 0.01 265)", fontSize: "12px" }}>{v}</span>} />
+              <Tooltip content={<CustomPieTooltip />} cursor={false} />
+              <Legend content={renderLegend} />
             </PieChart>
           </ResponsiveContainer>
         </div>
@@ -179,41 +296,48 @@ export default function AnalyticsPage() {
 
       {/* Row 3: Stacked bar + Assignees */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 p-6 rounded-2xl" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
-          <h3 className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>Distribuição de Status por Mês</h3>
+        <div className="lg:col-span-2" style={cardStyle}>
+          <h3 className="text-sm font-semibold mb-5" style={{ color: "#94a3b8" }}>Distribuição de Status por Mês</h3>
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={byMonth}>
-              <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.22 0.015 265)" />
-              <XAxis dataKey="month" tick={{ fill: "oklch(0.65 0.01 265)", fontSize: 12 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: "oklch(0.65 0.01 265)", fontSize: 12 }} axisLine={false} tickLine={false} />
-              <Tooltip {...TOOLTIP_STYLE} />
-              <Legend formatter={(v) => <span style={{ color: "oklch(0.55 0.008 255)", fontSize: "12px" }}>{v}</span>} />
-              <Bar dataKey="done" name="Conclu\u00eddo" fill="oklch(0.65 0.14 155)" stackId="a" />
-              <Bar dataKey="in_progress" name="Em Progresso" fill="oklch(0.60 0.14 220)" stackId="a" />
-              <Bar dataKey="pending" name="Pendente" fill="oklch(0.68 0.14 55 / 0.8)" stackId="a" />
-              <Bar dataKey="blocked" name="Bloqueado" fill="oklch(0.58 0.18 25)" stackId="a" radius={[4, 4, 0, 0]} />
+            <BarChart data={byMonth} barSize={28}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+              <XAxis dataKey="month" tick={{ fill: "#64748b", fontSize: 12 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: "#64748b", fontSize: 12 }} axisLine={false} tickLine={false} />
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
+              <Legend content={renderLegend} />
+              <Bar dataKey="done" name="Concluído" fill="#22C55E" stackId="a" opacity={0.9} />
+              <Bar dataKey="in_progress" name="Em Progresso" fill="#3B82F6" stackId="a" opacity={0.9} />
+              <Bar dataKey="pending" name="Pendente" fill="#C97B2A" stackId="a" opacity={0.85} />
+              <Bar dataKey="blocked" name="Bloqueado" fill="#EF4444" stackId="a" radius={[4, 4, 0, 0]} opacity={0.9} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
-        <div className="p-6 rounded-2xl" style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}>
-          <h3 className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>Por Respons\u00e1vel</h3>
+        <div style={cardStyle}>
+          <h3 className="text-sm font-semibold mb-5" style={{ color: "#94a3b8" }}>Por Responsável</h3>
           <div className="space-y-3">
             {assigneeData.map(a => (
               <div key={a.name} className="flex items-center gap-3">
                 <div
                   className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                  style={{ background: "oklch(0.55 0.19 25 / 0.12)", border: "1px solid oklch(0.55 0.19 25 / 0.22)" }}
+                  style={{ background: "rgba(230,57,70,0.12)", border: "1px solid rgba(230,57,70,0.22)" }}
                 >
-                  <span className="text-xs font-bold" style={{ color: "oklch(0.65 0.16 25)" }}>{a.name.charAt(0)}</span>
+                  <span className="text-xs font-bold" style={{ color: "#E63946" }}>{a.name.charAt(0)}</span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm text-foreground font-medium truncate">{a.name}</span>
-                    <span className="text-xs text-muted-foreground ml-2">{a.count}</span>
+                    <span className="text-sm font-medium truncate" style={{ color: "#e2e8f0" }}>{a.name}</span>
+                    <span className="text-xs ml-2" style={{ color: "#64748b" }}>{a.count}</span>
                   </div>
-                  <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
-                    <div className="h-full bg-primary rounded-full" style={{ width: `${(a.count / total) * 100}%` }} />
+                  <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.06)" }}>
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${(a.count / total) * 100}%`,
+                        background: "linear-gradient(90deg, #E63946, #c0303b)",
+                        transition: "width 0.6s ease",
+                      }}
+                    />
                   </div>
                 </div>
               </div>

@@ -1,4 +1,5 @@
 import AppLayout from "@/components/AppLayout";
+import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -22,24 +23,84 @@ const STATUS_LABELS: Record<string, string> = {
   cancelled: "Cancelado",
 };
 
-// Paleta suave e harmônica
 const CHART_COLORS = {
-  done:        "oklch(0.65 0.14 155)",
-  in_progress: "oklch(0.60 0.14 220)",
-  pending:     "oklch(0.68 0.14 55)",
-  blocked:     "oklch(0.60 0.16 25)",
+  done:        "#22C55E",
+  in_progress: "#3B82F6",
+  pending:     "#C97B2A",
+  blocked:     "#EF4444",
 };
 
-const TOOLTIP_STYLE = {
-  contentStyle: {
-    background: "oklch(0.13 0.012 255)",
-    border: "1px solid oklch(0.22 0.010 255)",
-    borderRadius: "10px",
-    color: "oklch(0.88 0.008 255)",
-    fontSize: "12px",
-    boxShadow: "0 8px 32px oklch(0 0 0 / 0.4)",
-  },
-  labelStyle: { color: "oklch(0.65 0.008 255)", marginBottom: "4px" },
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div style={{
+      background: "rgba(10,12,28,0.97)",
+      border: "1px solid rgba(255,255,255,0.08)",
+      borderRadius: "10px",
+      padding: "10px 14px",
+      boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
+      color: "#e2e8f0",
+      fontSize: "12px",
+    }}>
+      {label && <p style={{ color: "#94a3b8", marginBottom: "6px", fontWeight: 600 }}>{label}</p>}
+      {payload.map((p: any, i: number) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "2px" }}>
+          <span style={{ width: 8, height: 8, borderRadius: "50%", background: p.color || p.fill, display: "inline-block" }} />
+          <span style={{ color: "#94a3b8" }}>{p.name}:</span>
+          <span style={{ color: "#f1f5f9", fontWeight: 600 }}>{p.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const CustomPieTooltip = ({ active, payload }: any) => {
+  if (!active || !payload || !payload.length) return null;
+  const d = payload[0];
+  return (
+    <div style={{
+      background: "rgba(10,12,28,0.97)",
+      border: "1px solid rgba(255,255,255,0.08)",
+      borderRadius: "10px",
+      padding: "10px 14px",
+      boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
+      color: "#e2e8f0",
+      fontSize: "12px",
+    }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <span style={{ width: 10, height: 10, borderRadius: "50%", background: d.payload.color, display: "inline-block" }} />
+        <span style={{ color: "#94a3b8" }}>{d.name}:</span>
+        <span style={{ color: "#f1f5f9", fontWeight: 700 }}>{d.value}</span>
+      </div>
+    </div>
+  );
+};
+
+const renderPieLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
+  if (percent < 0.06) return null;
+  const RADIAN = Math.PI / 180;
+  const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+  const x = cx + radius * Math.cos(-midAngle * RADIAN);
+  const y = cy + radius * Math.sin(-midAngle * RADIAN);
+  return (
+    <text x={x} y={y} fill="rgba(255,255,255,0.85)" textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={700}>
+      {`${(percent * 100).toFixed(0)}%`}
+    </text>
+  );
+};
+
+const renderPieLegend = (props: any) => {
+  const { payload } = props;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", justifyContent: "center", marginTop: "6px" }}>
+      {payload.map((entry: any, i: number) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+          <span style={{ width: 7, height: 7, borderRadius: "50%", background: entry.color, display: "inline-block" }} />
+          <span style={{ color: "#94a3b8", fontSize: "11px" }}>{entry.value}</span>
+        </div>
+      ))}
+    </div>
+  );
 };
 
 function StatCard({ label, value, icon: Icon, color, bgColor }: {
@@ -121,6 +182,69 @@ export default function Dashboard() {
   return (
     <AppLayout title="Dashboard" subtitle="Visão geral da campanha FebrabanTech 2026">
 
+      {/* Product Logos Hero */}
+      <div
+        className="mb-6 rounded-2xl p-6"
+        style={{
+          background: "linear-gradient(135deg, rgba(15,18,40,0.95) 0%, rgba(10,12,28,0.98) 100%)",
+          border: "1px solid rgba(230,57,70,0.12)",
+        }}
+      >
+        <p className="text-xs font-semibold tracking-widest uppercase mb-5 text-center" style={{ color: "rgba(148,163,184,0.4)" }}>Produtos em destaque na FebrabanTech 2026</p>
+        <div className="flex items-center justify-center gap-12 flex-wrap">
+          {/* CoreFlow */}
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex items-center gap-3">
+              <div style={{
+                width: 44, height: 44,
+                background: "linear-gradient(135deg, #E63946 0%, #8B1A22 100%)",
+                borderRadius: 12,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                boxShadow: "0 0 20px rgba(230,57,70,0.3)",
+              }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 3C7.03 3 3 7.03 3 12s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 2c3.87 0 7 3.13 7 7s-3.13 7-7 7-7-3.13-7-7 3.13-7 7-7zm-1 3v4H7l5 5 5-5h-4V8h-2z" fill="white"/>
+                </svg>
+              </div>
+              <div>
+                <p style={{ color: "#fff", fontWeight: 800, fontSize: 20, letterSpacing: "-0.5px", lineHeight: 1 }}>
+                  Core<span style={{ color: "#E63946" }}>Flow</span>
+                </p>
+                <p style={{ color: "#475569", fontSize: 9, letterSpacing: "2px", textTransform: "uppercase", marginTop: 2 }}>Banking Orchestrator</p>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ width: 1, height: 52, background: "rgba(255,255,255,0.05)" }} />
+
+          {/* LIA */}
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex items-center gap-3">
+              <div style={{
+                width: 44, height: 44,
+                background: "rgba(230,57,70,0.1)",
+                border: "1.5px solid rgba(230,57,70,0.3)",
+                borderRadius: "50%",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                boxShadow: "0 0 20px rgba(230,57,70,0.15)",
+              }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="8" r="4" stroke="#E63946" strokeWidth="1.5"/>
+                  <path d="M4 20c0-4 3.58-7 8-7s8 3 8 7" stroke="#E63946" strokeWidth="1.5" strokeLinecap="round"/>
+                  <circle cx="17" cy="6" r="1.5" fill="#E63946"/>
+                  <circle cx="19" cy="9" r="1" fill="#E63946" opacity="0.6"/>
+                  <circle cx="15" cy="4" r="1" fill="#E63946" opacity="0.6"/>
+                </svg>
+              </div>
+              <div>
+                <p style={{ color: "#fff", fontWeight: 800, fontSize: 20, letterSpacing: "-0.5px", lineHeight: 1 }}>LIA</p>
+                <p style={{ color: "#475569", fontSize: 9, letterSpacing: "2px", textTransform: "uppercase", marginTop: 2 }}>IA Avatar · Financial Systems</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Countdown Banner */}
       <div
         className="mb-8 rounded-2xl p-6 flex items-center justify-between"
@@ -182,10 +306,10 @@ export default function Dashboard() {
               <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.18 0.010 255)" vertical={false} />
               <XAxis dataKey="month" tick={{ fill: "oklch(0.45 0.008 255)", fontSize: 12 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "oklch(0.45 0.008 255)", fontSize: 11 }} axisLine={false} tickLine={false} />
-              <Tooltip {...TOOLTIP_STYLE} />
-              <Bar dataKey="done" name="Concluído" fill="oklch(0.65 0.14 155)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="in_progress" name="Em Progresso" fill="oklch(0.60 0.14 220)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="pending" name="Pendente" fill="oklch(0.65 0.14 55 / 0.7)" radius={[4, 4, 0, 0]} />
+              <Tooltip content={<CustomTooltip />} />
+              <Bar dataKey="done" name="Concluído" fill="#22C55E" radius={[4, 4, 0, 0]} opacity={0.9} />
+              <Bar dataKey="in_progress" name="Em Progresso" fill="#3B82F6" radius={[4, 4, 0, 0]} opacity={0.9} />
+              <Bar dataKey="pending" name="Pendente" fill="#C97B2A" radius={[4, 4, 0, 0]} opacity={0.85} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -200,15 +324,22 @@ export default function Dashboard() {
           </p>
           <ResponsiveContainer width="100%" height={210}>
             <PieChart>
-              <Pie data={statusCounts} cx="50%" cy="45%" innerRadius={52} outerRadius={76} paddingAngle={3} dataKey="value">
-                {statusCounts.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+              <Pie
+                data={statusCounts}
+                cx="50%"
+                cy="45%"
+                innerRadius={52}
+                outerRadius={76}
+                paddingAngle={4}
+                dataKey="value"
+                labelLine={false}
+                label={renderPieLabel}
+                stroke="none"
+              >
+                {statusCounts.map((entry, i) => <Cell key={i} fill={entry.color} opacity={0.9} />)}
               </Pie>
-              <Tooltip {...TOOLTIP_STYLE} />
-              <Legend
-                iconType="circle"
-                iconSize={7}
-                formatter={(v) => <span style={{ color: "oklch(0.55 0.008 255)", fontSize: "11px" }}>{v}</span>}
-              />
+              <Tooltip content={<CustomPieTooltip />} />
+              <Legend content={renderPieLegend} />
             </PieChart>
           </ResponsiveContainer>
         </div>
