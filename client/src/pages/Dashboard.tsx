@@ -1,14 +1,12 @@
 import AppLayout from "@/components/AppLayout";
-import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from "recharts";
 import { CheckCircle2, Clock, AlertTriangle, Target } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -54,54 +52,69 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   );
 };
 
-const CustomPieTooltip = ({ active, payload }: any) => {
-  if (!active || !payload || !payload.length) return null;
-  const d = payload[0];
+// SVG Donut for Dashboard
+function DashboardDonut({ data, total }: { data: { name: string; value: number; color: string; gradFrom: string; gradTo: string; gradId: string }[]; total: number }) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const SIZE = 180; const cx = SIZE / 2; const cy = SIZE / 2;
+  const R_O = 70; const R_I = 44; const GAP = 3;
+  const nonZero = data.filter(s => s.value > 0);
+  const sum = nonZero.reduce((a, s) => a + s.value, 0);
+  if (sum === 0) return <div style={{ height: SIZE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><p style={{ color: '#475569', fontSize: 12 }}>Sem dados</p></div>;
+  let cur = -90;
+  const arcs = nonZero.map((s, i) => {
+    const deg = (s.value / sum) * 360 - GAP;
+    const sa = cur + GAP / 2; const ea = sa + deg;
+    cur += (s.value / sum) * 360;
+    const r = (d: number) => d * Math.PI / 180;
+    const path = [
+      `M ${cx + R_O * Math.cos(r(sa))} ${cy + R_O * Math.sin(r(sa))}`,
+      `A ${R_O} ${R_O} 0 ${deg > 180 ? 1 : 0} 1 ${cx + R_O * Math.cos(r(ea))} ${cy + R_O * Math.sin(r(ea))}`,
+      `L ${cx + R_I * Math.cos(r(ea))} ${cy + R_I * Math.sin(r(ea))}`,
+      `A ${R_I} ${R_I} 0 ${deg > 180 ? 1 : 0} 0 ${cx + R_I * Math.cos(r(sa))} ${cy + R_I * Math.sin(r(sa))}`,
+      'Z'
+    ].join(' ');
+    const mid = sa + deg / 2;
+    const lr = R_I + (R_O - R_I) * 0.5;
+    return { ...s, path, lx: cx + lr * Math.cos(r(mid)), ly: cy + lr * Math.sin(r(mid)), pct: Math.round((s.value / sum) * 100), i };
+  });
   return (
-    <div style={{
-      background: "rgba(10,12,28,0.97)",
-      border: "1px solid rgba(255,255,255,0.08)",
-      borderRadius: "10px",
-      padding: "10px 14px",
-      boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
-      color: "#e2e8f0",
-      fontSize: "12px",
-    }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-        <span style={{ width: 10, height: 10, borderRadius: "50%", background: d.payload.color, display: "inline-block" }} />
-        <span style={{ color: "#94a3b8" }}>{d.name}:</span>
-        <span style={{ color: "#f1f5f9", fontWeight: 700 }}>{d.value}</span>
+    <div style={{ position: 'relative' }}>
+      <svg width={SIZE} height={SIZE} style={{ display: 'block', margin: '0 auto', overflow: 'visible' }}>
+        <defs>
+          {nonZero.map(s => (
+            <linearGradient key={s.gradId} id={`db_${s.gradId}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={s.gradFrom} /><stop offset="100%" stopColor={s.gradTo} stopOpacity={0.8} />
+            </linearGradient>
+          ))}
+          <filter id="dbShadow"><feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="rgba(0,0,0,0.5)" /></filter>
+        </defs>
+        {arcs.map((a, i) => (
+          <path key={i} d={a.path} fill={`url(#db_${a.gradId})`} filter="url(#dbShadow)"
+            style={{ cursor: 'pointer', transform: hovered === i ? 'scale(1.04)' : 'scale(1)', transformOrigin: `${cx}px ${cy}px`, transition: 'transform 0.2s, opacity 0.2s', opacity: hovered !== null && hovered !== i ? 0.5 : 1 }}
+            onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)} />
+        ))}
+        {arcs.map((a, i) => a.pct >= 7 && (
+          <text key={`l${i}`} x={a.lx} y={a.ly} textAnchor="middle" dominantBaseline="central" fontSize={10} fontWeight={700} fill="rgba(255,255,255,0.9)" style={{ pointerEvents: 'none' }}>{a.pct}%</text>
+        ))}
+        <text x={cx} y={cy - 7} textAnchor="middle" dominantBaseline="central" fontSize={20} fontWeight={800} fill="#f1f5f9">{total}</text>
+        <text x={cx} y={cy + 12} textAnchor="middle" dominantBaseline="central" fontSize={9} fill="#475569">ações</text>
+      </svg>
+      {hovered !== null && arcs[hovered] && (
+        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, calc(-50% + 55px))', background: 'rgba(8,10,24,0.97)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, padding: '5px 11px', fontSize: 11, pointerEvents: 'none', whiteSpace: 'nowrap', zIndex: 10 }}>
+          <span style={{ color: '#94a3b8' }}>{arcs[hovered]!.name}: </span><span style={{ color: '#f1f5f9', fontWeight: 700 }}>{arcs[hovered]!.value}</span>
+        </div>
+      )}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px 12px', justifyContent: 'center', marginTop: 8 }}>
+        {nonZero.map((s, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer', opacity: hovered !== null && hovered !== i ? 0.4 : 1, transition: 'opacity 0.2s' }} onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)}>
+            <span style={{ width: 7, height: 7, borderRadius: 2, background: `linear-gradient(135deg, ${s.gradFrom}, ${s.gradTo})`, display: 'inline-block' }} />
+            <span style={{ color: '#64748b', fontSize: 10 }}>{s.name}</span>
+          </div>
+        ))}
       </div>
     </div>
   );
-};
-
-const renderPieLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
-  if (percent < 0.06) return null;
-  const RADIAN = Math.PI / 180;
-  const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-  const x = cx + radius * Math.cos(-midAngle * RADIAN);
-  const y = cy + radius * Math.sin(-midAngle * RADIAN);
-  return (
-    <text x={x} y={y} fill="rgba(255,255,255,0.85)" textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={700}>
-      {`${(percent * 100).toFixed(0)}%`}
-    </text>
-  );
-};
-
-const renderPieLegend = (props: any) => {
-  const { payload } = props;
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", justifyContent: "center", marginTop: "6px" }}>
-      {payload.map((entry: any, i: number) => (
-        <div key={i} style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-          <span style={{ width: 7, height: 7, borderRadius: "50%", background: entry.color, display: "inline-block" }} />
-          <span style={{ color: "#94a3b8", fontSize: "11px" }}>{entry.value}</span>
-        </div>
-      ))}
-    </div>
-  );
-};
+}
 
 function StatCard({ label, value, icon: Icon, color, bgColor }: {
   label: string; value: number | string; icon: any; color: string; bgColor: string;
@@ -171,10 +184,10 @@ export default function Dashboard() {
   });
 
   const statusCounts = [
-    { name: "Pendente", value: pending, color: CHART_COLORS.pending },
-    { name: "Em Progresso", value: inProgress, color: CHART_COLORS.in_progress },
-    { name: "Concluído", value: done, color: CHART_COLORS.done },
-    { name: "Bloqueado", value: blocked, color: CHART_COLORS.blocked },
+    { name: "Pendente",     value: pending,    color: CHART_COLORS.pending,     gradId: "sc0", gradFrom: "#E8922E", gradTo: "#9A5A18" },
+    { name: "Em Progresso", value: inProgress, color: CHART_COLORS.in_progress, gradId: "sc1", gradFrom: "#60A5FA", gradTo: "#1D4ED8" },
+    { name: "Concluído",    value: done,       color: CHART_COLORS.done,        gradId: "sc2", gradFrom: "#4ADE80", gradTo: "#15803D" },
+    { name: "Bloqueado",    value: blocked,    color: CHART_COLORS.blocked,     gradId: "sc3", gradFrom: "#F87171", gradTo: "#B91C1C" },
   ].filter(s => s.value > 0);
 
   const criticalPending = actions.filter(a => a.priority === "critical" && a.status !== "done" && a.status !== "cancelled");
@@ -306,7 +319,7 @@ export default function Dashboard() {
               <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.18 0.010 255)" vertical={false} />
               <XAxis dataKey="month" tick={{ fill: "oklch(0.45 0.008 255)", fontSize: 12 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "oklch(0.45 0.008 255)", fontSize: 11 }} axisLine={false} tickLine={false} />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.025)' }} />
               <Bar dataKey="done" name="Concluído" fill="#22C55E" radius={[4, 4, 0, 0]} opacity={0.9} />
               <Bar dataKey="in_progress" name="Em Progresso" fill="#3B82F6" radius={[4, 4, 0, 0]} opacity={0.9} />
               <Bar dataKey="pending" name="Pendente" fill="#C97B2A" radius={[4, 4, 0, 0]} opacity={0.85} />
@@ -314,34 +327,15 @@ export default function Dashboard() {
           </ResponsiveContainer>
         </div>
 
-        {/* Pie Chart */}
+        {/* Donut Chart */}
         <div
           className="rounded-2xl p-6"
           style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}
         >
-          <p className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>
+          <p className="text-sm font-semibold mb-4" style={{ color: "oklch(0.75 0.008 255)" }}>
             Status Geral
           </p>
-          <ResponsiveContainer width="100%" height={210}>
-            <PieChart>
-              <Pie
-                data={statusCounts}
-                cx="50%"
-                cy="45%"
-                innerRadius={52}
-                outerRadius={76}
-                paddingAngle={4}
-                dataKey="value"
-                labelLine={false}
-                label={renderPieLabel}
-                stroke="none"
-              >
-                {statusCounts.map((entry, i) => <Cell key={i} fill={entry.color} opacity={0.9} />)}
-              </Pie>
-              <Tooltip content={<CustomPieTooltip />} />
-              <Legend content={renderPieLegend} />
-            </PieChart>
-          </ResponsiveContainer>
+          <DashboardDonut data={statusCounts} total={total} />
         </div>
       </div>
 
