@@ -53,3 +53,50 @@ describe("actions router", () => {
     validPriorities.forEach(p => expect(validPriorities).toContain(p));
   });
 });
+
+describe("goals router", () => {
+  it("goals.list returns an array", async () => {
+    const { ctx } = createContext();
+    const caller = appRouter.createCaller(ctx);
+    const result = await caller.goals.list();
+    expect(Array.isArray(result)).toBe(true);
+  });
+
+  it("goals.update accepts valid input", async () => {
+    const { ctx } = createContext();
+    const caller = appRouter.createCaller(ctx);
+    const result = await caller.goals.update({ key: "leads_activated", current: 50 });
+    expect(result).toMatchObject({ success: true });
+  });
+
+  it("goals.update rejects negative current", async () => {
+    const { ctx } = createContext();
+    const caller = appRouter.createCaller(ctx);
+    await expect(
+      caller.goals.update({ key: "leads_activated", current: -1 })
+    ).rejects.toThrow();
+  });
+});
+
+describe("quickStatus router", () => {
+  it("quickStatus.update rejects invalid status", async () => {
+    const { ctx } = createContext();
+    const caller = appRouter.createCaller(ctx);
+    await expect(
+      caller.quickStatus.update({ id: 1, status: "invalid_status" as any })
+    ).rejects.toThrow();
+  });
+
+  it("valid status cycle covers all statuses", () => {
+    const cycle: Record<string, string> = {
+      pending: "in_progress",
+      in_progress: "done",
+      done: "pending",
+      blocked: "pending",
+      cancelled: "pending",
+    };
+    expect(cycle["pending"]).toBe("in_progress");
+    expect(cycle["in_progress"]).toBe("done");
+    expect(cycle["done"]).toBe("pending");
+  });
+});

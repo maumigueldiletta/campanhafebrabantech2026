@@ -13,6 +13,8 @@ import {
   createComment,
   getRecentActivity,
   logActivity,
+  getAllGoals,
+  updateGoal,
 } from "./db";
 
 const actionStatusEnum = z.enum(["pending", "in_progress", "done", "blocked", "cancelled"]);
@@ -115,6 +117,30 @@ export const appRouter = router({
     recent: publicProcedure
       .input(z.object({ limit: z.number().optional() }))
       .query(async ({ input }) => getRecentActivity(input.limit ?? 20)),
+  }),
+
+  goals: router({
+    list: publicProcedure.query(async () => getAllGoals()),
+
+    update: publicProcedure
+      .input(z.object({ key: z.string(), current: z.number().min(0) }))
+      .mutation(async ({ input, ctx }) => {
+        await updateGoal(input.key, input.current);
+        await logActivity({ actorName: ctx.user?.name ?? "Sistema", eventType: "goal_updated", description: `Meta "${input.key}" atualizada para ${input.current}` });
+        return { success: true };
+      }),
+  }),
+
+  quickStatus: router({
+    update: publicProcedure
+      .input(z.object({ id: z.number(), status: z.enum(["pending", "in_progress", "done", "blocked", "cancelled"]) }))
+      .mutation(async ({ input, ctx }) => {
+        const existing = await getActionById(input.id);
+        await updateAction(input.id, { status: input.status });
+        const statusLabels: Record<string, string> = { pending: "Pendente", in_progress: "Em Progresso", done: "Concluído", blocked: "Bloqueado", cancelled: "Cancelado" };
+        await logActivity({ actionId: input.id, actorName: ctx.user?.name ?? "Sistema", eventType: "status_changed", description: `Status de "${existing?.title}" alterado para "${statusLabels[input.status] ?? input.status}"` });
+        return { success: true };
+      }),
   }),
 
   seed: router({

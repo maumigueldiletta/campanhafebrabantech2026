@@ -1,6 +1,6 @@
 import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, actions, actionComments, activityLog, InsertAction, InsertActionComment } from "../drizzle/schema";
+import { InsertUser, users, actions, actionComments, activityLog, campaignGoals, InsertAction, InsertActionComment, InsertCampaignGoal } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -148,4 +148,33 @@ export async function logActivity(data: { actionId?: number; actorName: string; 
   const db = await getDb();
   if (!db) return;
   await db.insert(activityLog).values(data);
+}
+
+// ─── Campaign Goals ──────────────────────────────────────────────────────────
+
+const DEFAULT_GOALS: InsertCampaignGoal[] = [
+  { key: "leads_activated",   label: "Leads Ativados da Base Diletta", target: 2000, current: 0, unit: "leads",    icon: "users" },
+  { key: "demos_scheduled",   label: "Demos Pré-Agendadas",           target: 150,  current: 0, unit: "demos",    icon: "calendar" },
+  { key: "stand_visits",      label: "Visitas ao Estande",            target: 1000, current: 0, unit: "visitas",  icon: "map-pin" },
+  { key: "new_leads",         label: "Novos Leads Gerados",           target: 400,  current: 0, unit: "leads",    icon: "user-plus" },
+  { key: "meetings_post_fair",label: "Reuniões Pós-Feira",            target: 150,  current: 0, unit: "reuniões", icon: "handshake" },
+  { key: "email_open_rate",   label: "Taxa de Abertura de Email",     target: 25,   current: 0, unit: "%",        icon: "mail" },
+];
+
+export async function getAllGoals() {
+  const db = await getDb();
+  if (!db) return DEFAULT_GOALS.map((g, i) => ({ ...g, id: i + 1, updatedAt: new Date() }));
+  const rows = await db.select().from(campaignGoals);
+  if (rows.length === 0) {
+    // seed defaults
+    await db.insert(campaignGoals).values(DEFAULT_GOALS);
+    return db.select().from(campaignGoals);
+  }
+  return rows;
+}
+
+export async function updateGoal(key: string, current: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+  await db.update(campaignGoals).set({ current }).where(eq(campaignGoals.key, key));
 }

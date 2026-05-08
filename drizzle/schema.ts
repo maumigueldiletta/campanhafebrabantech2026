@@ -75,3 +75,18 @@ export const activityLog = mysqlTable("activity_log", {
 });
 
 export type ActivityLog = typeof activityLog.$inferSelect;
+
+// Campaign Goals / Metas da campanha
+export const campaignGoals = mysqlTable("campaign_goals", {
+  id: int("id").autoincrement().primaryKey(),
+  key: varchar("key", { length: 100 }).notNull().unique(),
+  label: varchar("label", { length: 200 }).notNull(),
+  target: int("target").notNull(),
+  current: int("current").default(0).notNull(),
+  unit: varchar("unit", { length: 50 }).default("").notNull(),
+  icon: varchar("icon", { length: 50 }).default("target").notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type CampaignGoal = typeof campaignGoals.$inferSelect;
+export type InsertCampaignGoal = typeof campaignGoals.$inferInsert;

@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Plus, Search, Pencil, Trash2, MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, MessageSquare, ChevronDown, ChevronUp, CheckCircle2, Circle, Loader2, Ban, XCircle } from "lucide-react";
 import type { Action } from "@shared/types";
 
 const MONTHS = ["all", "Maio", "Junho", "Julho", "Agosto", "Setembro"];
@@ -25,7 +25,31 @@ const PRIORITY_LABELS: Record<string, string> = {
   low: "Baixa", medium: "Média", high: "Alta", critical: "Crítica",
 };
 
-function ActionCard({ action, onEdit, onDelete }: { action: Action; onEdit: (a: Action) => void; onDelete: (id: number) => void }) {
+const STATUS_CYCLE: Record<string, string> = {
+  pending: "in_progress",
+  in_progress: "done",
+  done: "pending",
+  blocked: "pending",
+  cancelled: "pending",
+};
+
+const STATUS_ICONS: Record<string, React.ReactNode> = {
+  pending:     <Circle className="h-4 w-4" />,
+  in_progress: <Loader2 className="h-4 w-4 animate-spin" />,
+  done:        <CheckCircle2 className="h-4 w-4" />,
+  blocked:     <Ban className="h-4 w-4" />,
+  cancelled:   <XCircle className="h-4 w-4" />,
+};
+
+const STATUS_ICON_COLORS: Record<string, string> = {
+  pending:     "oklch(0.55 0.008 255)",
+  in_progress: "oklch(0.65 0.14 220)",
+  done:        "oklch(0.65 0.14 155)",
+  blocked:     "oklch(0.60 0.16 25)",
+  cancelled:   "oklch(0.50 0.008 255)",
+};
+
+function ActionCard({ action, onEdit, onDelete, onStatusChange }: { action: Action; onEdit: (a: Action) => void; onDelete: (id: number) => void; onStatusChange: (id: number, status: string) => void }) {
   const [showComments, setShowComments] = useState(false);
   const [newComment, setNewComment] = useState("");
   const { data: comments = [] } = trpc.actions.getComments.useQuery({ actionId: action.id }, { enabled: showComments });
@@ -44,6 +68,19 @@ function ActionCard({ action, onEdit, onDelete }: { action: Action; onEdit: (a: 
               <p className="text-xs mt-1" style={{ color: "oklch(0.45 0.008 255)" }}>{action.startDate}{action.endDate && action.endDate !== action.startDate ? ` → ${action.endDate}` : ""} · {action.channel}</p>
             </div>
             <div className="flex items-center gap-1 flex-shrink-0">
+              {/* Quick Status Button */}
+              <button
+                title={`Avançar status: ${STATUS_LABELS[action.status]} → ${STATUS_LABELS[STATUS_CYCLE[action.status] ?? 'pending']}`}
+                onClick={() => onStatusChange(action.id, action.status)}
+                className="h-7 w-7 rounded-lg flex items-center justify-center transition-all hover:scale-110"
+                style={{
+                  background: `${STATUS_ICON_COLORS[action.status]}18`,
+                  border: `1px solid ${STATUS_ICON_COLORS[action.status]}35`,
+                  color: STATUS_ICON_COLORS[action.status],
+                }}
+              >
+                {STATUS_ICONS[action.status]}
+              </button>
               <Button variant="ghost" size="icon" className="h-7 w-7" style={{ color: "oklch(0.40 0.008 255)" }} onClick={() => onEdit(action)}>
                 <Pencil className="h-3.5 w-3.5" />
               </Button>
@@ -275,6 +312,16 @@ export default function ActionsPage() {
     utils.actions.list.invalidate();
   };
 
+  const quickStatusMutation = trpc.quickStatus.update.useMutation({
+    onSuccess: () => { utils.actions.list.invalidate(); toast.success("Status atualizado!"); },
+    onError: () => toast.error("Erro ao atualizar status"),
+  });
+
+  const handleQuickStatus = (id: number, currentStatus: string) => {
+    const nextStatus = STATUS_CYCLE[currentStatus] ?? "pending";
+    quickStatusMutation.mutate({ id, status: nextStatus as any });
+  };
+
   return (
     <AppLayout title="Ações" subtitle={`${filtered.length} de ${actions.length} ações`}>
       {/* Filters */}
@@ -331,7 +378,7 @@ export default function ActionsPage() {
               </div>
               <div className="space-y-3">
                 {monthActions.map(action => (
-                  <ActionCard key={action.id} action={action} onEdit={setEditAction} onDelete={handleDelete} />
+                  <ActionCard key={action.id} action={action} onEdit={setEditAction} onDelete={handleDelete} onStatusChange={handleQuickStatus} />
                 ))}
               </div>
             </div>

@@ -145,8 +145,38 @@ function StatCard({ label, value, icon: Icon, color, bgColor }: {
   );
 }
 
+const GOAL_COLORS: Record<string, string> = {
+  leads_activated:    "oklch(0.60 0.14 220)",
+  demos_scheduled:    "oklch(0.65 0.14 155)",
+  stand_visits:       "oklch(0.55 0.19 25)",
+  new_leads:          "oklch(0.58 0.16 290)",
+  meetings_post_fair: "oklch(0.62 0.12 180)",
+  email_open_rate:    "oklch(0.68 0.14 60)",
+};
+
 export default function Dashboard() {
   const { data: actions = [], isLoading } = trpc.actions.list.useQuery();
+  const { data: goals = [], refetch: refetchGoals } = trpc.goals.list.useQuery();
+  const updateGoalMutation = trpc.goals.update.useMutation({
+    onSuccess: () => { refetchGoals(); toast.success("Meta atualizada!"); },
+    onError: () => toast.error("Erro ao atualizar meta"),
+  });
+  const [editingGoal, setEditingGoal] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState<string>("");
+
+  const handleGoalEdit = (key: string, current: number) => {
+    setEditingGoal(key);
+    setEditValue(String(current));
+  };
+
+  const handleGoalSave = (key: string) => {
+    const val = parseInt(editValue, 10);
+    if (!isNaN(val) && val >= 0) {
+      updateGoalMutation.mutate({ key, current: val });
+    }
+    setEditingGoal(null);
+  };
+
   const seedMutation = trpc.seed.run.useMutation({
     onSuccess: (result) => {
       if (result.seeded) {
@@ -396,48 +426,58 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Metas */}
+        {/* Metas Editáveis */}
         <div
           className="rounded-2xl p-6"
           style={{ background: "oklch(0.12 0.012 255)", border: "1px solid oklch(0.18 0.010 255)" }}
         >
-          <p className="text-sm font-semibold mb-5" style={{ color: "oklch(0.75 0.008 255)" }}>
-            Metas da Campanha
-          </p>
-          <div className="space-y-5">
-            {[
-              { label: "Leads ativados", target: "2.000+", current: 0, max: 2000, color: "oklch(0.60 0.14 220)" },
-              { label: "Demos pré-agendadas", target: "100–150", current: 0, max: 150, color: "oklch(0.65 0.14 155)" },
-              { label: "Visitas ao estande", target: "800–1.200", current: 0, max: 1200, color: "oklch(0.55 0.19 25)" },
-              { label: "Reuniões pós-feira", target: "100–150", current: 0, max: 150, color: "oklch(0.58 0.16 290)" },
-            ].map((meta) => (
-              <div key={meta.label}>
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm font-medium" style={{ color: "oklch(0.78 0.008 255)" }}>
-                    {meta.label}
-                  </span>
-                  <span className="text-xs" style={{ color: "oklch(0.45 0.008 255)" }}>
-                    {meta.current} / {meta.target}
-                  </span>
-                </div>
-                <div
-                  className="h-1.5 rounded-full overflow-hidden"
-                  style={{ background: "oklch(0.18 0.010 255)" }}
-                >
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${(meta.current / meta.max) * 100}%`,
-                      background: meta.color,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
+          <div className="flex items-center justify-between mb-5">
+            <p className="text-sm font-semibold" style={{ color: "oklch(0.75 0.008 255)" }}>Metas da Campanha</p>
+            <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "oklch(0.55 0.19 25 / 0.10)", color: "oklch(0.60 0.16 25)", border: "1px solid oklch(0.55 0.19 25 / 0.20)" }}>Clique para editar</span>
           </div>
-          <p className="text-xs mt-5 text-center" style={{ color: "oklch(0.35 0.006 255)" }}>
-            Atualize as metas conforme a campanha avança
-          </p>
+          <div className="space-y-4">
+            {goals.map((goal) => {
+              const currentVal = goal.current ?? 0;
+              const pct = Math.min(100, Math.round((currentVal / goal.target) * 100));
+              const color = GOAL_COLORS[goal.key] ?? "oklch(0.60 0.14 220)";
+              const isEditing = editingGoal === goal.key;
+              return (
+                <div key={goal.key}>
+                  <div className="flex justify-between items-center mb-1.5">
+                    <span className="text-sm font-medium" style={{ color: "oklch(0.78 0.008 255)" }}>{goal.label}</span>
+                    <div className="flex items-center gap-2">
+                      {isEditing ? (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            value={editValue}
+                            onChange={e => setEditValue(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Enter') handleGoalSave(goal.key); if (e.key === 'Escape') setEditingGoal(null); }}
+                            autoFocus
+                            className="w-20 text-xs text-right rounded-lg px-2 py-1 outline-none"
+                            style={{ background: "oklch(0.16 0.012 255)", border: "1px solid oklch(0.55 0.19 25 / 0.40)", color: "#f1f5f9" }}
+                          />
+                          <span className="text-xs" style={{ color: "oklch(0.45 0.008 255)" }}>/ {goal.target.toLocaleString()} {goal.unit}</span>
+                          <button onClick={() => handleGoalSave(goal.key)} className="text-xs px-2 py-0.5 rounded-lg" style={{ background: "oklch(0.55 0.19 25 / 0.20)", color: "oklch(0.65 0.16 25)" }}>✓</button>
+                        </div>
+                      ) : (
+                        <button onClick={() => handleGoalEdit(goal.key, currentVal)} className="text-xs flex items-center gap-1 px-2 py-0.5 rounded-lg transition-all hover:opacity-80" style={{ background: "oklch(0.16 0.012 255)", color: "oklch(0.55 0.008 255)", border: "1px solid oklch(0.22 0.010 255)" }}>
+                          <span style={{ color, fontWeight: 700 }}>{currentVal.toLocaleString()}</span>
+                          <span>/ {goal.target.toLocaleString()} {goal.unit}</span>
+                          <span style={{ fontSize: 9, opacity: 0.5 }}>✎</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "oklch(0.18 0.010 255)" }}>
+                    <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color }} />
+                  </div>
+                  {pct >= 100 && <p className="text-xs mt-0.5" style={{ color: "oklch(0.65 0.14 155)" }}>✓ Meta atingida!</p>}
+                </div>
+              );
+            })}
+          </div>
+          {goals.length === 0 && <p className="text-sm text-center py-6" style={{ color: "oklch(0.40 0.008 255)" }}>Carregando metas...</p>}
         </div>
       </div>
     </AppLayout>
