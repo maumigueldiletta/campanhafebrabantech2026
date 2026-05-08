@@ -1,0 +1,77 @@
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean } from "drizzle-orm/mysql-core";
+
+/**
+ * Core user table backing auth flow.
+ * Extend this file with additional tables as your product grows.
+ * Columns use camelCase to match both database fields and generated types.
+ */
+export const users = mysqlTable("users", {
+  /**
+   * Surrogate primary key. Auto-incremented numeric value managed by the database.
+   * Use this for relations between tables.
+   */
+  id: int("id").autoincrement().primaryKey(),
+  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
+  openId: varchar("openId", { length: 64 }).notNull().unique(),
+  name: text("name"),
+  email: varchar("email", { length: 320 }),
+  loginMethod: varchar("loginMethod", { length: 64 }),
+  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+});
+
+export type User = typeof users.$inferSelect;
+export type InsertUser = typeof users.$inferInsert;
+
+// Campaign Actions / Tasks
+export const actions = mysqlTable("actions", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  month: varchar("month", { length: 50 }).notNull(),
+  startDate: varchar("startDate", { length: 50 }).notNull(),
+  endDate: varchar("endDate", { length: 50 }),
+  channel: varchar("channel", { length: 100 }).notNull(),
+  status: mysqlEnum("status", ["pending", "in_progress", "done", "blocked", "cancelled"])
+    .default("pending")
+    .notNull(),
+  priority: mysqlEnum("priority", ["low", "medium", "high", "critical"])
+    .default("medium")
+    .notNull(),
+  assignee: varchar("assignee", { length: 100 }),
+  metrics: text("metrics"),
+  notes: text("notes"),
+  sortOrder: int("sortOrder").default(0),
+  isArchived: boolean("isArchived").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Action = typeof actions.$inferSelect;
+export type InsertAction = typeof actions.$inferInsert;
+
+// Comments on actions
+export const actionComments = mysqlTable("action_comments", {
+  id: int("id").autoincrement().primaryKey(),
+  actionId: int("actionId").notNull(),
+  authorName: varchar("authorName", { length: 100 }).notNull(),
+  content: text("content").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ActionComment = typeof actionComments.$inferSelect;
+export type InsertActionComment = typeof actionComments.$inferInsert;
+
+// Activity log
+export const activityLog = mysqlTable("activity_log", {
+  id: int("id").autoincrement().primaryKey(),
+  actionId: int("actionId"),
+  actorName: varchar("actorName", { length: 100 }).notNull(),
+  eventType: varchar("eventType", { length: 100 }).notNull(),
+  description: text("description").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ActivityLog = typeof activityLog.$inferSelect;

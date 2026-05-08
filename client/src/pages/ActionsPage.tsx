@@ -1,0 +1,353 @@
+import { useState, useMemo } from "react";
+import AppLayout from "@/components/AppLayout";
+import { trpc } from "@/lib/trpc";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { Plus, Search, Pencil, Trash2, MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
+import type { Action } from "@shared/types";
+
+const MONTHS = ["all", "Maio", "Junho", "Julho", "Agosto", "Setembro"];
+const STATUSES = ["all", "pending", "in_progress", "done", "blocked", "cancelled"];
+const PRIORITIES = ["all", "low", "medium", "high", "critical"];
+const ASSIGNEES = ["Você", "Michel Cusnir", "Samantha Roiffe", "Daniel Machado", "Monica Francisco", "Jácomo", "Outro"];
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Pendente", in_progress: "Em Progresso", done: "Concluído", blocked: "Bloqueado", cancelled: "Cancelado",
+};
+const PRIORITY_LABELS: Record<string, string> = {
+  low: "Baixa", medium: "Média", high: "Alta", critical: "Crítica",
+};
+
+function ActionCard({ action, onEdit, onDelete }: { action: Action; onEdit: (a: Action) => void; onDelete: (id: number) => void }) {
+  const [showComments, setShowComments] = useState(false);
+  const [newComment, setNewComment] = useState("");
+  const { data: comments = [] } = trpc.actions.getComments.useQuery({ actionId: action.id }, { enabled: showComments });
+  const addComment = trpc.actions.addComment.useMutation({ onSuccess: () => { setNewComment(""); toast.success("Comentário adicionado!"); } });
+
+  return (
+    <Card className="p-5 border-border bg-card card-glow hover:border-primary/30 transition-all">
+      <div className="flex items-start gap-4">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <h3 className="font-bold text-foreground text-base leading-tight">{action.title}</h3>
+              <p className="text-xs text-muted-foreground mt-1">{action.startDate}{action.endDate && action.endDate !== action.startDate ? ` → ${action.endDate}` : ""} · {action.channel}</p>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground" onClick={() => onEdit(action)}>
+                <Pencil className="h-3.5 w-3.5" />
+              </Button>
+              <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => onDelete(action.id)}>
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+
+          {action.description && (
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed line-clamp-2">{action.description}</p>
+          )}
+
+          <div className="flex flex-wrap gap-2 mt-3">
+            <span className={`status-${action.status} text-xs px-2 py-0.5 rounded-full font-medium`}>
+              {STATUS_LABELS[action.status]}
+            </span>
+            <span className={`priority-${action.priority} text-xs px-2 py-0.5 rounded-full font-medium`}>
+              {PRIORITY_LABELS[action.priority]}
+            </span>
+            {action.assignee && (
+              <Badge variant="outline" className="text-xs border-border text-muted-foreground">
+                👤 {action.assignee}
+              </Badge>
+            )}
+            {action.metrics && (
+              <Badge variant="outline" className="text-xs border-primary/30 text-primary">
+                🎯 {action.metrics}
+              </Badge>
+            )}
+          </div>
+
+          {action.notes && (
+            <div className="mt-3 bg-secondary/50 border-l-2 border-primary pl-3 py-1.5 rounded-r">
+              <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground">Nota:</span> {action.notes}</p>
+            </div>
+          )}
+
+          {/* Comments */}
+          <div className="mt-3">
+            <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-foreground h-7 px-2" onClick={() => setShowComments(!showComments)}>
+              <MessageSquare className="h-3.5 w-3.5 mr-1.5" />
+              Comentários
+              {showComments ? <ChevronUp className="h-3 w-3 ml-1" /> : <ChevronDown className="h-3 w-3 ml-1" />}
+            </Button>
+            {showComments && (
+              <div className="mt-3 space-y-2 pl-2 border-l border-border">
+                {comments.map(c => (
+                  <div key={c.id} className="text-xs">
+                    <span className="font-semibold text-foreground">{c.authorName}:</span>{" "}
+                    <span className="text-muted-foreground">{c.content}</span>
+                    <span className="text-muted-foreground/50 ml-2">{new Date(c.createdAt).toLocaleDateString("pt-BR")}</span>
+                  </div>
+                ))}
+                <div className="flex gap-2 mt-2">
+                  <Input
+                    value={newComment}
+                    onChange={e => setNewComment(e.target.value)}
+                    placeholder="Adicionar comentário..."
+                    className="h-7 text-xs bg-secondary border-border"
+                    onKeyDown={e => { if (e.key === "Enter" && newComment.trim()) { addComment.mutate({ actionId: action.id, content: newComment }); } }}
+                  />
+                  <Button size="sm" className="h-7 text-xs bg-primary hover:bg-primary/90" onClick={() => { if (newComment.trim()) addComment.mutate({ actionId: action.id, content: newComment }); }}>
+                    Enviar
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function ActionForm({ action, onClose, onSaved }: { action?: Action | null; onClose: () => void; onSaved: () => void }) {
+  const isEdit = !!action;
+  const [form, setForm] = useState({
+    title: action?.title ?? "",
+    description: action?.description ?? "",
+    month: action?.month ?? "Maio",
+    startDate: action?.startDate ?? "",
+    endDate: action?.endDate ?? "",
+    channel: action?.channel ?? "",
+    status: action?.status ?? "pending",
+    priority: action?.priority ?? "medium",
+    assignee: action?.assignee ?? "Você",
+    metrics: action?.metrics ?? "",
+    notes: action?.notes ?? "",
+  });
+
+  const createMutation = trpc.actions.create.useMutation({ onSuccess: () => { toast.success("Ação criada!"); onSaved(); } });
+  const updateMutation = trpc.actions.update.useMutation({ onSuccess: () => { toast.success("Ação atualizada!"); onSaved(); } });
+
+  const handleSubmit = () => {
+    if (!form.title.trim() || !form.startDate.trim() || !form.channel.trim()) {
+      toast.error("Preencha os campos obrigatórios");
+      return;
+    }
+    if (isEdit && action) {
+      updateMutation.mutate({ id: action.id, ...form });
+    } else {
+      createMutation.mutate(form);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div className="col-span-2">
+          <Label className="text-foreground">Título *</Label>
+          <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className="mt-1 bg-secondary border-border" />
+        </div>
+        <div className="col-span-2">
+          <Label className="text-foreground">Descrição</Label>
+          <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} className="mt-1 bg-secondary border-border resize-none" rows={3} />
+        </div>
+        <div>
+          <Label className="text-foreground">Mês *</Label>
+          <Select value={form.month} onValueChange={v => setForm(f => ({ ...f, month: v }))}>
+            <SelectTrigger className="mt-1 bg-secondary border-border"><SelectValue /></SelectTrigger>
+            <SelectContent className="bg-card border-border">
+              {["Maio", "Junho", "Julho", "Agosto", "Setembro"].map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label className="text-foreground">Canal *</Label>
+          <Input value={form.channel} onChange={e => setForm(f => ({ ...f, channel: e.target.value }))} className="mt-1 bg-secondary border-border" />
+        </div>
+        <div>
+          <Label className="text-foreground">Data Início *</Label>
+          <Input value={form.startDate} onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))} placeholder="ex: 13 Mai" className="mt-1 bg-secondary border-border" />
+        </div>
+        <div>
+          <Label className="text-foreground">Data Fim</Label>
+          <Input value={form.endDate} onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))} placeholder="ex: 20 Mai" className="mt-1 bg-secondary border-border" />
+        </div>
+        <div>
+          <Label className="text-foreground">Status</Label>
+          <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v as any }))}>
+            <SelectTrigger className="mt-1 bg-secondary border-border"><SelectValue /></SelectTrigger>
+            <SelectContent className="bg-card border-border">
+              {Object.entries(STATUS_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label className="text-foreground">Prioridade</Label>
+          <Select value={form.priority} onValueChange={v => setForm(f => ({ ...f, priority: v as any }))}>
+            <SelectTrigger className="mt-1 bg-secondary border-border"><SelectValue /></SelectTrigger>
+            <SelectContent className="bg-card border-border">
+              {Object.entries(PRIORITY_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label className="text-foreground">Responsável</Label>
+          <Select value={form.assignee} onValueChange={v => setForm(f => ({ ...f, assignee: v }))}>
+            <SelectTrigger className="mt-1 bg-secondary border-border"><SelectValue /></SelectTrigger>
+            <SelectContent className="bg-card border-border">
+              {ASSIGNEES.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label className="text-foreground">Métricas</Label>
+          <Input value={form.metrics} onChange={e => setForm(f => ({ ...f, metrics: e.target.value }))} className="mt-1 bg-secondary border-border" />
+        </div>
+        <div className="col-span-2">
+          <Label className="text-foreground">Notas</Label>
+          <Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} className="mt-1 bg-secondary border-border resize-none" rows={2} />
+        </div>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose} className="border-border">Cancelar</Button>
+        <Button onClick={handleSubmit} className="bg-primary hover:bg-primary/90" disabled={createMutation.isPending || updateMutation.isPending}>
+          {isEdit ? "Salvar Alterações" : "Criar Ação"}
+        </Button>
+      </DialogFooter>
+    </div>
+  );
+}
+
+export default function ActionsPage() {
+  const [search, setSearch] = useState("");
+  const [filterMonth, setFilterMonth] = useState("all");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterPriority, setFilterPriority] = useState("all");
+  const [editAction, setEditAction] = useState<Action | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+
+  const { data: actions = [], isLoading } = trpc.actions.list.useQuery();
+  const deleteMutation = trpc.actions.delete.useMutation({ onSuccess: () => toast.success("Ação arquivada!") });
+  const utils = trpc.useUtils();
+
+  const filtered = useMemo(() => actions.filter(a => {
+    if (filterMonth !== "all" && a.month !== filterMonth) return false;
+    if (filterStatus !== "all" && a.status !== filterStatus) return false;
+    if (filterPriority !== "all" && a.priority !== filterPriority) return false;
+    if (search && !a.title.toLowerCase().includes(search.toLowerCase()) && !a.description?.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  }), [actions, filterMonth, filterStatus, filterPriority, search]);
+
+  const groupedByMonth = useMemo(() => {
+    const groups: Record<string, typeof filtered> = {};
+    filtered.forEach(a => { if (!groups[a.month]) groups[a.month] = []; groups[a.month].push(a); });
+    return groups;
+  }, [filtered]);
+
+  const monthOrder = ["Maio", "Junho", "Julho", "Agosto", "Setembro"];
+
+  const handleDelete = (id: number) => {
+    if (confirm("Arquivar esta ação?")) {
+      deleteMutation.mutate({ id });
+      utils.actions.list.invalidate();
+    }
+  };
+
+  const handleSaved = () => {
+    setEditAction(null);
+    setShowCreate(false);
+    utils.actions.list.invalidate();
+  };
+
+  return (
+    <AppLayout title="Ações" subtitle={`${filtered.length} de ${actions.length} ações`}>
+      {/* Filters */}
+      <div className="flex flex-wrap gap-3 mb-6">
+        <div className="relative flex-1 min-w-48">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar ações..." className="pl-9 bg-card border-border" />
+        </div>
+        <Select value={filterMonth} onValueChange={setFilterMonth}>
+          <SelectTrigger className="w-36 bg-card border-border"><SelectValue placeholder="Mês" /></SelectTrigger>
+          <SelectContent className="bg-card border-border">
+            <SelectItem value="all">Todos os meses</SelectItem>
+            {MONTHS.slice(1).map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterStatus} onValueChange={setFilterStatus}>
+          <SelectTrigger className="w-40 bg-card border-border"><SelectValue placeholder="Status" /></SelectTrigger>
+          <SelectContent className="bg-card border-border">
+            <SelectItem value="all">Todos os status</SelectItem>
+            {Object.entries(STATUS_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterPriority} onValueChange={setFilterPriority}>
+          <SelectTrigger className="w-36 bg-card border-border"><SelectValue placeholder="Prioridade" /></SelectTrigger>
+          <SelectContent className="bg-card border-border">
+            <SelectItem value="all">Todas</SelectItem>
+            {Object.entries(PRIORITY_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Button onClick={() => setShowCreate(true)} className="bg-primary hover:bg-primary/90 ml-auto">
+          <Plus className="h-4 w-4 mr-2" /> Nova Ação
+        </Button>
+      </div>
+
+      {/* Actions by Month */}
+      <div className="space-y-8">
+        {monthOrder.map(month => {
+          const monthActions = groupedByMonth[month];
+          if (!monthActions?.length) return null;
+          const doneCount = monthActions.filter(a => a.status === "done").length;
+          return (
+            <div key={month}>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                  <span className="text-primary-foreground font-bold text-sm">{month.substring(0, 3)}</span>
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-foreground">{month}</h2>
+                  <p className="text-xs text-muted-foreground">{doneCount}/{monthActions.length} concluídas</p>
+                </div>
+              </div>
+              <div className="space-y-3">
+                {monthActions.map(action => (
+                  <ActionCard key={action.id} action={action} onEdit={setEditAction} onDelete={handleDelete} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+        {filtered.length === 0 && (
+          <div className="text-center py-16 text-muted-foreground">
+            <p className="text-lg">Nenhuma ação encontrada</p>
+            <p className="text-sm mt-2">Ajuste os filtros ou crie uma nova ação</p>
+          </div>
+        )}
+      </div>
+
+      {/* Create Dialog */}
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="bg-card border-border max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="text-foreground">Nova Ação</DialogTitle></DialogHeader>
+          <ActionForm onClose={() => setShowCreate(false)} onSaved={handleSaved} />
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editAction} onOpenChange={open => { if (!open) setEditAction(null); }}>
+        <DialogContent className="bg-card border-border max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="text-foreground">Editar Ação</DialogTitle></DialogHeader>
+          {editAction && <ActionForm action={editAction} onClose={() => setEditAction(null)} onSaved={handleSaved} />}
+        </DialogContent>
+      </Dialog>
+    </AppLayout>
+  );
+}

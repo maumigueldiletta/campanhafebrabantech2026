@@ -23,7 +23,6 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -43,58 +42,39 @@
 }
 
 :root {
-  /* Vermelho Primário (CoreFlow/LIA) */
-  --primary: oklch(0.577 0.245 27.325);
-  --primary-foreground: oklch(1 0 0);
-  --sidebar-primary: oklch(0.577 0.245 27.325);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  
-  /* Charts em Vermelho */
-  --chart-1: oklch(0.577 0.245 27.325);
-  --chart-2: oklch(0.5 0.2 27);
-  --chart-3: oklch(0.45 0.18 27);
-  --chart-4: oklch(0.4 0.16 27);
-  --chart-5: oklch(0.35 0.14 27);
-  
-  --radius: 0.65rem;
-  
-  /* Dark Theme - Fundo Escuro */
-  --background: oklch(0.08 0.002 0);
-  --foreground: oklch(0.95 0.001 0);
-  --card: oklch(0.12 0.003 0);
-  --card-foreground: oklch(0.95 0.001 0);
-  --popover: oklch(0.12 0.003 0);
-  --popover-foreground: oklch(0.95 0.001 0);
-  
-  /* Secundário */
-  --secondary: oklch(0.2 0.01 0);
-  --secondary-foreground: oklch(0.9 0.001 0);
-  --muted: oklch(0.25 0.01 0);
-  --muted-foreground: oklch(0.7 0.01 0);
-  
-  /* Accent - Vermelho */
-  --accent: oklch(0.577 0.245 27.325);
-  --accent-foreground: oklch(1 0 0);
-  
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  
-  /* Borders e Input */
-  --border: oklch(0.25 0.01 0);
-  --input: oklch(0.15 0.005 0);
-  --ring: oklch(0.577 0.245 27.325);
-  
-  /* Sidebar */
-  --sidebar: oklch(0.12 0.003 0);
-  --sidebar-foreground: oklch(0.95 0.001 0);
-  --sidebar-accent: oklch(0.577 0.245 27.325);
-  --sidebar-accent-foreground: oklch(1 0 0);
-  --sidebar-border: oklch(0.25 0.01 0);
-  --sidebar-ring: oklch(0.577 0.245 27.325);
-}
-
-.dark {
-  /* Já está em dark theme por padrão */
+  --radius: 0.625rem;
+  /* Dark theme - Diletta/CoreFlow/LIA brand */
+  --background: oklch(0.10 0.01 265);
+  --foreground: oklch(0.97 0.005 265);
+  --card: oklch(0.14 0.015 265);
+  --card-foreground: oklch(0.97 0.005 265);
+  --popover: oklch(0.14 0.015 265);
+  --popover-foreground: oklch(0.97 0.005 265);
+  --primary: oklch(0.53 0.22 27);
+  --primary-foreground: oklch(0.98 0.005 265);
+  --secondary: oklch(0.18 0.015 265);
+  --secondary-foreground: oklch(0.97 0.005 265);
+  --muted: oklch(0.18 0.015 265);
+  --muted-foreground: oklch(0.65 0.01 265);
+  --accent: oklch(0.18 0.015 265);
+  --accent-foreground: oklch(0.97 0.005 265);
+  --destructive: oklch(0.53 0.22 27);
+  --border: oklch(0.22 0.015 265);
+  --input: oklch(0.22 0.015 265);
+  --ring: oklch(0.53 0.22 27);
+  --chart-1: oklch(0.53 0.22 27);
+  --chart-2: oklch(0.65 0.18 200);
+  --chart-3: oklch(0.72 0.16 145);
+  --chart-4: oklch(0.70 0.18 55);
+  --chart-5: oklch(0.60 0.20 290);
+  --sidebar: oklch(0.12 0.015 265);
+  --sidebar-foreground: oklch(0.97 0.005 265);
+  --sidebar-primary: oklch(0.53 0.22 27);
+  --sidebar-primary-foreground: oklch(0.98 0.005 265);
+  --sidebar-accent: oklch(0.18 0.015 265);
+  --sidebar-accent-foreground: oklch(0.97 0.005 265);
+  --sidebar-border: oklch(0.20 0.015 265);
+  --sidebar-ring: oklch(0.53 0.22 27);
 }
 
 @layer base {
@@ -103,59 +83,47 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: 'Inter', sans-serif;
   }
-  button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]),
-  [type="button"]:not(:disabled),
-  [type="submit"]:not(:disabled),
-  [type="reset"]:not(:disabled),
-  a[href],
-  select:not(:disabled),
-  input[type="checkbox"]:not(:disabled),
-  input[type="radio"]:not(:disabled) {
-    @apply cursor-pointer;
+  .flex {
+    min-width: 0;
+    min-height: 0;
+  }
+  .container {
+    @apply mx-auto px-4;
   }
 }
 
-@layer components {
-  /**
-   * Custom container utility that centers content and adds responsive padding.
-   *
-   * This overrides Tailwind's default container behavior to:
-   * - Auto-center content (mx-auto)
-   * - Add responsive horizontal padding
-   * - Set max-width for large screens
-   *
-   * Usage: <div className="container">...</div>
-   *
-   * For custom widths, use max-w-* utilities directly:
-   * <div className="max-w-6xl mx-auto px-4">...</div>
-   */
-  .container {
-    width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: 1rem; /* 16px - mobile padding */
-    padding-right: 1rem;
-  }
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: oklch(0.14 0.015 265);
+}
+::-webkit-scrollbar-thumb {
+  background: oklch(0.30 0.015 265);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.53 0.22 27);
+}
 
-  .flex {
-    min-height: 0;
-    min-width: 0;
-  }
+/* Status badges */
+.status-pending { @apply bg-yellow-500/15 text-yellow-400 border border-yellow-500/30; }
+.status-in_progress { @apply bg-blue-500/15 text-blue-400 border border-blue-500/30; }
+.status-done { @apply bg-green-500/15 text-green-400 border border-green-500/30; }
+.status-blocked { @apply bg-red-500/15 text-red-400 border border-red-500/30; }
+.status-cancelled { @apply bg-gray-500/15 text-gray-400 border border-gray-500/30; }
 
-  @media (min-width: 640px) {
-    .container {
-      padding-left: 1.5rem; /* 24px - tablet padding */
-      padding-right: 1.5rem;
-    }
-  }
+/* Priority badges */
+.priority-low { @apply bg-gray-500/15 text-gray-400 border border-gray-500/30; }
+.priority-medium { @apply bg-blue-500/15 text-blue-400 border border-blue-500/30; }
+.priority-high { @apply bg-orange-500/15 text-orange-400 border border-orange-500/30; }
+.priority-critical { @apply bg-red-500/15 text-red-400 border border-red-500/30; }
 
-  @media (min-width: 1024px) {
-    .container {
-      padding-left: 2rem; /* 32px - desktop padding */
-      padding-right: 2rem;
-      max-width: 1280px; /* Standard content width */
-    }
-  }
+/* Glow effect for cards */
+.card-glow:hover {
+  box-shadow: 0 0 20px oklch(0.53 0.22 27 / 0.15);
 }
