@@ -29,6 +29,13 @@
       "when": 1778251644960,
       "tag": "0003_panoramic_naoko",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1778259083708,
+      "tag": "0004_broad_quasimodo",
+      "breakpoints": true
     }
   ]
 }

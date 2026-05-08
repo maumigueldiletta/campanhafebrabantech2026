@@ -38,3 +38,4 @@
 - [x] Checkpoint final
 - [x] BUG: Kanban — corrigido drag para coluna com cards (detecta coluna pelo card de destino)
 - [x] BUG: Quick Status — corrigido loading infinito (separado ícone de status do ícone de loading)
+- [x] Campo "Observações de Reunião" nas ações (schema, backend, UI no card e formulário)

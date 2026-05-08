@@ -43,6 +43,7 @@ export const actions = mysqlTable("actions", {
   assignee: varchar("assignee", { length: 100 }),
   metrics: text("metrics"),
   notes: text("notes"),
+  meetingNotes: text("meetingNotes"),
   sortOrder: int("sortOrder").default(0),
   isArchived: boolean("isArchived").default(false).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

@@ -56,6 +56,7 @@ export const appRouter = router({
         assignee: z.string().optional(),
         metrics: z.string().optional(),
         notes: z.string().optional(),
+        meetingNotes: z.string().optional(),
         sortOrder: z.number().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
@@ -78,6 +79,7 @@ export const appRouter = router({
         assignee: z.string().optional(),
         metrics: z.string().optional(),
         notes: z.string().optional(),
+        meetingNotes: z.string().optional(),
         sortOrder: z.number().optional(),
       }))
       .mutation(async ({ input, ctx }) => {

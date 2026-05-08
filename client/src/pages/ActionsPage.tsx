@@ -129,6 +129,20 @@ function ActionCard({ action, onEdit, onDelete, onStatusChange, isUpdatingStatus
             </div>
           )}
 
+          {action.meetingNotes && (
+            <div
+              className="mt-3 pl-3 py-2 rounded-r-lg"
+              style={{ borderLeft: "2px solid oklch(0.65 0.14 220 / 0.50)", background: "oklch(0.13 0.015 220)" }}
+            >
+              <p className="text-xs font-semibold mb-1" style={{ color: "oklch(0.65 0.14 220)" }}>
+                📋 Observações de Reunião
+              </p>
+              <p className="text-xs whitespace-pre-wrap" style={{ color: "oklch(0.55 0.008 255)" }}>
+                {action.meetingNotes}
+              </p>
+            </div>
+          )}
+
           {/* Comments */}
           <div className="mt-3">
             <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-foreground h-7 px-2" onClick={() => setShowComments(!showComments)}>
@@ -180,6 +194,7 @@ function ActionForm({ action, onClose, onSaved }: { action?: Action | null; onCl
     assignee: action?.assignee ?? "Você",
     metrics: action?.metrics ?? "",
     notes: action?.notes ?? "",
+    meetingNotes: action?.meetingNotes ?? "",
   });
 
   const createMutation = trpc.actions.create.useMutation({ onSuccess: () => { toast.success("Ação criada!"); onSaved(); } });
@@ -263,6 +278,19 @@ function ActionForm({ action, onClose, onSaved }: { action?: Action | null; onCl
         <div className="col-span-2">
           <Label className="text-foreground">Notas</Label>
           <Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} className="mt-1 bg-secondary border-border resize-none" rows={2} />
+        </div>
+        <div className="col-span-2">
+          <Label className="text-foreground" style={{ color: "oklch(0.75 0.14 220)" }}>
+            📋 Observações de Reunião
+          </Label>
+          <p className="text-xs text-muted-foreground mb-1">Registre insights, decisões e próximos passos de reuniões relacionadas a esta ação.</p>
+          <Textarea
+            value={form.meetingNotes}
+            onChange={e => setForm(f => ({ ...f, meetingNotes: e.target.value }))}
+            className="mt-1 bg-secondary border-border resize-none"
+            rows={4}
+            placeholder="Ex: Reunião com CTO da Fintech X em 15/06. Interesse alto em CoreFlow. Próximo passo: enviar proposta técnica até 20/06..."
+          />
         </div>
       </div>
       <DialogFooter>
